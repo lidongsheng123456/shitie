@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace Shitie
 {
-    internal static class IntegrationTests
+    internal static partial class IntegrationTests
     {
         private static int checks;
         [STAThread]
@@ -228,6 +228,7 @@ namespace Shitie
                 Application.DoEvents();
                 Assert(Object.ReferenceEquals(stablePreview, Descendants(form).OfType<PictureBox>().Single().Image), "unrelated clipboard update does not reload the current image preview");
                 Descendants(form).OfType<Button>().Single(b => b.Text == "全部").PerformClick(); Application.DoEvents();
+                TestUiResponsiveness(form, store);
                 using (Bitmap screenshot = new Bitmap(form.Width, form.Height))
                 {
                     form.DrawToBitmap(screenshot, new Rectangle(Point.Empty, form.Size));

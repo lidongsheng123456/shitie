@@ -49,8 +49,9 @@ namespace Shitie
             CheckBox startup = new CheckBox { Text = "登录启动", AutoSize = true, Margin = new Padding(18, 10, 0, 0) };
             using (RegistryKey key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) startup.Checked = key != null && key.GetValue("Shitie") != null;
             startup.CheckedChanged += delegate { SetStartup(startup.Checked); }; options.Controls.Add(startup);
-            status = new Label { Dock = DockStyle.Bottom, Height = 25, Text = "正在记录 · 永久保留，本机存储", ForeColor = Color.Gray, Font = new Font(Font.FontFamily, 9), AutoEllipsis = true };
-            footer.Controls.Add(options); footer.Controls.Add(status);
+            toast = new FeedbackToast { Dock = DockStyle.Bottom, Height = 35, Font = new Font(Font.FontFamily, 9) };
+            toast.Notify("正在记录 · 复制后自动保存到这台电脑", false);
+            footer.Controls.Add(options); footer.Controls.Add(toast);
             SplitContainer split = new SplitContainer { Size = new Size(850, 450), Dock = DockStyle.Fill, BackColor = BackColor, SplitterWidth = 18, FixedPanel = FixedPanel.None, Panel1MinSize = 220, Panel2MinSize = 220 };
             split.Size = new Size(850, 450); split.SplitterDistance = 395;
             history = new HistoryList(store) { Dock = DockStyle.Fill };
@@ -67,7 +68,6 @@ namespace Shitie
             body.Controls.Add(split); body.Controls.Add(header); body.Controls.Add(footer);
             // 停靠顺序决定内容区尺寸，侧栏最后添加以稳定占据左侧。
             Controls.Add(body); Controls.Add(sidebar);
-            toast = new FeedbackToast { Font = new Font(Font.FontFamily, 10) }; body.Controls.Add(toast); toast.BringToFront();
         }
 
         private Button MakeButton(string text, EventHandler action)

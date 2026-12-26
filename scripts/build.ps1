@@ -7,7 +7,7 @@ $sources = @(Get-ChildItem -LiteralPath (Join-Path $projectRoot 'src') -Recurse 
 $references = @('/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Runtime.Serialization.dll')
 & $compiler /nologo /target:winexe /optimize+ /utf8output "/win32manifest:$projectRoot\app.manifest" /main:Shitie.Program "/out:$outputRoot\Shitie.exe" $references $sources
 if ($LASTEXITCODE -ne 0) { throw '程序编译失败' }
-$testSource = Join-Path $projectRoot 'tests\IntegrationTests.cs'
-& $compiler /nologo /target:exe /utf8output "/win32manifest:$projectRoot\app.manifest" /main:Shitie.IntegrationTests "/out:$outputRoot\Shitie.Tests.exe" $references $sources $testSource
+$testSources = @(Get-ChildItem -LiteralPath (Join-Path $projectRoot 'tests') -Filter '*.cs' | ForEach-Object FullName)
+& $compiler /nologo /target:exe /utf8output "/win32manifest:$projectRoot\app.manifest" /main:Shitie.IntegrationTests "/out:$outputRoot\Shitie.Tests.exe" $references $sources $testSources
 if ($LASTEXITCODE -ne 0) { throw '测试编译失败' }
 Write-Output "Build complete: $outputRoot\Shitie.exe"

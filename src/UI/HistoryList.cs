@@ -125,7 +125,8 @@ namespace Shitie
             string caption = (entry.Pinned ? "★ 已置顶   " : "") + kind + "  ·  " + FriendlyTime(entry.Created);
             using (Font small = new Font(Font.FontFamily, 8.5F)) TextRenderer.DrawText(e.Graphics, caption, small, new Rectangle(x, card.Top + 11, width, 23), MainForm.Accent, TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
             string summary = entry.Kind == "图片" ? "图片已保存，点击放大查看" : !String.IsNullOrEmpty(entry.Text) ? entry.Text : entry.Kind == "文件" ? entry.Title : "来自应用的内容，复制后回到原软件粘贴";
-            TextRenderer.DrawText(e.Graphics, summary.Replace("\r", ""), Font, new Rectangle(x, card.Top + 38, width, 49), MainForm.Ink, TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            if (summary.Length > 250) summary = summary.Substring(0, 250) + "…";
+            TextRenderer.DrawText(e.Graphics, summary.Replace("\r", ""), Font, new Rectangle(x, card.Top + 38, width, 45), MainForm.Ink, TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.TextBoxControl);
             using (Font small = new Font(Font.FontFamily, 8)) TextRenderer.DrawText(e.Graphics, entry.Kind == "文件" ? entry.Files.Count + " 个文件 / 文件夹 · 已另存副本" : entry.Kind == "文本" ? (entry.Text ?? "").Length + " 个字 · 双击复制" : "双击即可复制", small, new Rectangle(x, card.Bottom - 25, width, 20), Color.FromArgb(125, 137, 130), TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
         }
         internal static string FriendlyTime(DateTime created)

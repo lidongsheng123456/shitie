@@ -22,7 +22,7 @@ namespace Shitie
         private string lastFingerprint;
         private TextBox search;
         private ListBox history;
-        private Label status, count;
+        private Label count;
         private PreviewPanel preview;
         private Button pause, pin, restoreButton, plainButton, deleteButton;
         private FeedbackToast toast;
@@ -45,6 +45,7 @@ namespace Shitie
                 SetStatus("✓ 已保存" + (entry.Kind == "文件" ? "文件副本" : entry.Kind == "图片" ? "图片，左侧可直接预览" : "新内容，可随时找回"));
             }); };
             queue.Failed += delegate(string error) { Post(delegate { lastFingerprint = null; SetStatus(error); }); };
+            reader.Completed += delegate(ClipboardReadResult result) { Post(delegate { CaptureCompleted(result); }); };
             retry.Tick += delegate { CaptureNow(); };
             copyDelay.Tick += delegate { copyDelay.Stop(); Hide(); };
             FormClosing += OnClosing;
@@ -70,29 +71,6 @@ namespace Shitie
             }
             if (message.Msg == 0x0312) Reveal();
             base.WndProc(ref message);
-        }
-
-        private void CaptureNow()
-        {
-            if (paused || exiting || restoring) { retry.Stop(); return; }
-            uint sequence = Native.GetClipboardSequenceNumber();
-            if (sequence == ignoredSequence || sequence == lastSequence) { retry.Stop(); return; }
-            try
-            {
-                ClipSnapshot snapshot = ClipboardCapture.Read(Handle);
-                if (Native.GetClipboardSequenceNumber() != sequence) { retry.Start(); return; }
-                lastSequence = sequence; retry.Stop(); attempts = 0;
-                if (snapshot == null) return;
-                // 文件同路径也可能已修改，不能仅凭路径对文件副本去重。
-                if (snapshot.Entry.Kind != "文件" && snapshot.Entry.Fingerprint == lastFingerprint) { SetStatus("这条内容已保存，无需重复保存"); return; }
-                if (!queue.Add(snapshot)) { lastFingerprint = null; SetStatus("保存队列已满，本条未保存；请稍后重新复制"); return; }
-                lastFingerprint = snapshot.Entry.Fingerprint; SetStatus(snapshot.Entry.Kind == "文件" ? "正在保存文件副本，完成后会出现在左侧…" : "正在保存新复制的内容…");
-            }
-            catch (Exception ex)
-            {
-                if (++attempts <= 12) { retry.Start(); if (attempts == 1) SetStatus("剪贴板正忙，正在重新读取…"); }
-                else { retry.Stop(); SetStatus("本次读取失败：" + ex.Message); }
-            }
         }
 
         private void RefreshList()
@@ -146,7 +124,7 @@ namespace Shitie
         private void RestoreSelected(bool plain, bool dismiss = false)
         {
             if (Selected == null) return;
-            SetStatus("正在复制，请稍等…"); status.Refresh(); if (toast != null) toast.Refresh();
+            SetStatus("正在复制，请稍等…"); if (toast != null) toast.Refresh();
             restoring = true;
             try
             {
@@ -196,10 +174,13 @@ namespace Shitie
         private void Reveal() { copyDelay.Stop(); Show(); WindowState = FormWindowState.Normal; Activate(); search.Focus(); search.SelectAll(); }
         private void SetStatus(string message)
         {
-            if (status != null) { status.Text = message; status.Refresh(); }
-            if (toast != null && Visible && !exiting) toast.Notify(message, message.Contains("失败") || message.Contains("无法") || message.Contains("未保存"));
+            if (toast != null) toast.Notify(message, message.Contains("失败") || message.Contains("无法") || message.Contains("未保存"));
         }
-        private void Post(Action action) { if (!IsDisposed && !exiting && IsHandleCreated) BeginInvoke(action); }
+        private void Post(Action action)
+        {
+            if (IsDisposed || exiting || !IsHandleCreated) return;
+            try { BeginInvoke(action); } catch (InvalidOperationException) { }
+        }
         private void BuildTray()
         {
             tray = new NotifyIcon { Icon = Icon, Text = "拾贴 · 正在记录", Visible = true };
@@ -215,7 +196,7 @@ namespace Shitie
         {
             if (!exiting && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); return; }
             exiting = true; retry.Stop(); SetStatus("正在完成待保存内容…");
-            queue.Dispose(); if (pendingDeletion != null) pendingDeletion.Wait(); tray.Dispose(); retry.Dispose(); copyDelay.Dispose(); preview.DisposePreview();
+            reader.Dispose(); queue.Dispose(); if (pendingDeletion != null) pendingDeletion.Wait(); tray.Dispose(); retry.Dispose(); copyDelay.Dispose(); preview.DisposePreview();
         }
         internal void ShutdownForTest() { exiting = true; Close(); }
         private void SetStartup(bool enabled)

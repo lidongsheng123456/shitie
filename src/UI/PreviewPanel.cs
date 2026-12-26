@@ -13,8 +13,6 @@ namespace Shitie
         private readonly PictureBox image;
         private readonly Panel stage;
         private readonly LinkLabel details;
-        private readonly Timer motion = new Timer { Interval = 16 };
-        private DateTime started;
         private ClipEntry current;
         private HistoryStore currentStore;
         private int loadVersion;
@@ -31,17 +29,11 @@ namespace Shitie
             image = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.FromArgb(247, 248, 247), Visible = false };
             stage.Controls.Add(content); stage.Controls.Add(image);
             Controls.Add(stage); Controls.Add(metadata); Controls.Add(heading); Controls.Add(details); Controls.Add(guidance);
-            motion.Tick += delegate
-            {
-                double progress = Math.Min(1, (DateTime.UtcNow - started).TotalMilliseconds / 180);
-                stage.Padding = new Padding(0, (int)(12 * Math.Pow(1 - progress, 3)), 0, 0);
-                if (progress >= 1) motion.Stop();
-            };
+            stage.Padding = Padding.Empty;
         }
         public void ShowEntry(ClipEntry entry, HistoryStore store)
         {
             if (entry != null && current != null && entry.Id == current.Id && currentStore == store) return;
-            bool changed = current == null || entry == null || current.Id != entry.Id;
             current = entry; currentStore = store; int version = ++loadVersion; DisposePreview();
             image.Visible = false; content.Visible = true;
             if (entry == null)
@@ -51,7 +43,7 @@ namespace Shitie
             details.Visible = true; guidance.Visible = true;
             heading.Text = entry.Kind == "图片" ? "这张图片" : entry.Kind == "文件" ? "这些文件已另存一份" : entry.Kind == "文本" ? "你复制的文字" : "来自应用的内容";
             metadata.Text = HistoryList.FriendlyTime(entry.Created) + "保存  ·  " + (entry.Kind == "文本" ? (entry.Text ?? "").Length + " 个字" : entry.Kind == "文件" ? entry.Files.Count + " 个文件 / 文件夹" : "保存在这台电脑上");
-            content.Text = !String.IsNullOrEmpty(entry.Text) ? entry.Text : entry.Kind == "文件" ? FileSummary(entry, store) : "这条内容需要在原来的软件中使用。\n\n点击「复制这条」，回到原软件按 Ctrl+V。";
+            content.Text = !String.IsNullOrEmpty(entry.Text) ? entry.Text.Length > 50000 ? entry.Text.Substring(0, 50000) + "\n\n（预览前 5 万字；复制时仍保留完整内容。）" : entry.Text : entry.Kind == "文件" ? FileSummary(entry, store) : "这条内容需要在原来的软件中使用。\n\n点击「复制这条」，回到原软件按 Ctrl+V。";
             if (entry.Notes.Count > 0) metadata.Text += "\n部分内容未完整保存，点击「查看保存详情」了解原因。";
             string preview = Path.Combine(store.EntryPath(entry), "preview.png");
             if (File.Exists(preview))
@@ -77,7 +69,6 @@ namespace Shitie
                     catch (InvalidOperationException) { if (loaded != null) loaded.Dispose(); }
                 });
             }
-            if (changed) { started = DateTime.UtcNow; motion.Start(); }
         }
         public void ShowEmpty(string title, string message)
         {
@@ -98,6 +89,6 @@ namespace Shitie
             MessageBox.Show("保存时间：" + current.Created.ToString("yyyy-MM-dd HH:mm:ss") + "\n\n" + (current.Notes.Count == 0 ? "内容已保存。" : "保存时遇到的问题：\n" + String.Join("\n", current.Notes.ToArray())) + "\n\n兼容格式（供排查问题）：\n" + String.Join(" / ", current.Formats.Select(f => f.Name).ToArray()) + "\n\n保存位置：\n" + currentStore.EntryPath(current), "保存详情", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         public void DisposePreview() { if (image.Image != null) { image.Image.Dispose(); image.Image = null; } }
-        protected override void Dispose(bool disposing) { if (disposing) { DisposePreview(); motion.Dispose(); } base.Dispose(disposing); }
+        protected override void Dispose(bool disposing) { if (disposing) DisposePreview(); base.Dispose(disposing); }
     }
 }
