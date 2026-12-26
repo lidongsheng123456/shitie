@@ -5,6 +5,10 @@ New-Item -ItemType Directory -Path $outputRoot -Force | Out-Null
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $sources = @(Get-ChildItem -LiteralPath (Join-Path $projectRoot 'src') -Recurse -Filter '*.cs' | ForEach-Object FullName)
 $references = @('/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Runtime.Serialization.dll')
+$wpfRoot = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\WPF'
+foreach ($assembly in @('PresentationFramework.dll','PresentationCore.dll','WindowsBase.dll')) { $references += "/r:$wpfRoot\$assembly" }
+$references += '/r:System.Xaml.dll'
+$references += "/resource:$projectRoot\src\Desktop\Shell.xaml,Shitie.Shell.xaml"
 & $compiler /nologo /target:winexe /optimize+ /utf8output "/win32manifest:$projectRoot\app.manifest" /main:Shitie.Program "/out:$outputRoot\Shitie.exe" $references $sources
 if ($LASTEXITCODE -ne 0) { throw '程序编译失败' }
 $testSources = @(Get-ChildItem -LiteralPath (Join-Path $projectRoot 'tests') -Filter '*.cs' | ForEach-Object FullName)

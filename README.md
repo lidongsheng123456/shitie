@@ -4,6 +4,8 @@
 
 [下载 Windows 版本](https://github.com/lidongsheng123456/shitie/releases) · [报告问题](https://github.com/lidongsheng123456/shitie/issues) · [MIT 许可证](LICENSE)
 
+![拾贴 WPF 界面，使用脱敏演示内容](docs/images/desktop.png)
+
 默认一直保留历史，由你手动删除。数据位于 `%LOCALAPPDATA%\Programs\Shitie\data\history`，不会上传服务器。历史没有应用层加密，复制的密码等内容也可能保存，请使用暂停和删除功能管理。
 
 旧版 `%LOCALAPPDATA%\Shitie\history` 中已写完整的历史（含 `.pending` 目录）会自动复制迁移，旧文件保持不动；未写完整的记录不会显示。升级程序时只替换可执行文件，保留 `data/`。
@@ -20,9 +22,11 @@ powershell -ExecutionPolicy Bypass -File scripts/install.ps1
 
 运行 `build\Shitie.exe`。`Ctrl+Shift+V` 呼出窗口；输入关键字搜索，双击或按 Enter 恢复选中记录，然后回到目标软件按 Ctrl+V。关闭窗口后继续在托盘保存，右键托盘可退出。可暂停记录、置顶、删除、打开数据目录、设置登录启动。
 
-左侧直接显示文字摘要、图片缩略图和文件名，复制新内容后会自动刷新并短暂高亮；正在浏览旧内容时保留当前选择。右侧显示完整文字、图片或文件副本清单，格式编号收在「查看保存详情」。图片预览和缩略图后台加载，切换时显示加载状态。
+界面使用 WPF 重构：窄侧栏分类、紧凑虚拟化列表和可折叠预览。文字、图片缩略图和文件名直接显示在列表里，右侧展示完整内容。右上角可收起预览；底部状态栏始终不覆盖操作。
 
-单击「复制这条」后在底部固定状态栏显示结果并保留窗口；双击记录或按 Enter 则短暂提示后收起窗口，方便回到目标软件粘贴。「只要文字」去掉格式；图片等没有文字的记录会禁用此按钮。搜索、分类、置顶、暂停和删除都有状态反馈，反馈不覆盖内容或按钮。保留按钮悬停和新记录高亮，移除反复触发布局的预览滑动；剪贴板读取、图片编码和文件副本删除在后台执行。长文字只预览前 5 万字，复制仍保留全文。
+单击「复制」保留窗口，双击记录或按 Enter 复制后收起。预览下方 T 图标仅复制文字，星形图标置顶，省略号菜单查看详情或删除。右上角暂停与设置菜单管理记录和登录启动。复制、读取和图片解码在后台执行，长文字只预览前 5 万字，复制仍保留全文。
+
+相同文字的多次格式通知更新同一记录，保留后续收到的富文本格式。旧版已有重复文字在列表里合并显示，原始历史文件不删除。
 
 ## 保存范围
 
@@ -40,7 +44,7 @@ Windows 没有一种可永久序列化所有软件内部对象的通用方式。
 
 ## 构建与验证
 
-在本目录运行 `powershell -ExecutionPolicy Bypass -File scripts/build.ps1`。使用 Windows 自带 .NET Framework 4.x 编译器和 Windows Forms，无额外 NuGet 依赖。
+在本目录运行 `powershell -ExecutionPolicy Bypass -File scripts/build.ps1`。使用 Windows 自带 .NET Framework 编译器、WPF 和原生剪贴板接口，无额外 NuGet 依赖。
 
 运行 `build\Shitie.Tests.exe` 执行存储测试；加 `--clipboard` 执行真实剪贴板格式往返及窗口渲染测试。剪贴板测试会临时替换当前内容，并尝试在结束后恢复。构建产物在已忽略的 `build/` 下。
 
@@ -48,7 +52,7 @@ Windows 没有一种可永久序列化所有软件内部对象的通用方式。
 
 ## 结构
 
-`src/Domain` 保存记录模型，`src/Services` 负责剪贴板、持久化与后台队列，`src/UI` 负责窗口和预览，`src/Platform` 封装 Windows 接口。关闭程序后可备份整个 `Shitie` 数据目录。
+`src/Domain` 保存记录模型，`src/Services` 负责剪贴板、持久化与后台队列，`src/Desktop` 保存 XAML 视图和交互，`src/Platform` 封装 Windows 接口。关闭程序后可备份整个 `Shitie` 数据目录。
 
 ## 参与和许可证
 

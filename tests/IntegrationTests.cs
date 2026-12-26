@@ -184,66 +184,7 @@ namespace Shitie
             ClipboardRestore.Write(store, file.Entry, handle);
             string restoredPath = Clipboard.GetFileDropList()[0];
             Assert(File.ReadAllText(restoredPath) == "file payload", "file clipboard works after original deleted");
-            using (MainForm form = new MainForm(store))
-            {
-                form.Show(); Application.DoEvents(); Assert(form.Visible && form.Width >= 900, "main window builds and renders");
-                string marker = "listener-" + Guid.NewGuid().ToString("N"); Clipboard.SetText(marker);
-                DateTime deadline = DateTime.Now.AddSeconds(5);
-                while (DateTime.Now < deadline && !store.Load().Any(e => e.Text == marker)) { Application.DoEvents(); Thread.Sleep(30); }
-                Application.DoEvents();
-                Assert(store.Load().Any(e => e.Text == marker), "Windows clipboard listener persists actual copy event");
-                TextBox search = Descendants(form).OfType<TextBox>().First(t => !t.Multiline);
-                ListBox list = Descendants(form).OfType<ListBox>().Single();
-                search.Text = marker; Application.DoEvents();
-                Assert(list.Items.Count == 1, "search filters history");
-                Assert(Descendants(form).OfType<RichTextBox>().Single().Text == marker, "selection immediately previews readable content");
-                Button copy = Descendants(form).OfType<Button>().Single(b => b.Text == "复制这条");
-                copy.PerformClick(); Application.DoEvents();
-                Assert(Clipboard.GetText() == marker && form.Visible, "copy click succeeds and keeps feedback visible");
-                Assert(Descendants(form).OfType<FeedbackToast>().Single().Visible, "copy action shows visible feedback");
-                Button pin = Descendants(form).OfType<Button>().Single(b => b.Text == "置顶" && b.Parent is FlowLayoutPanel);
-                pin.PerformClick(); Application.DoEvents();
-                Assert(store.Load().Single(e => e.Text == marker).Pinned && pin.Text == "取消置顶", "pin action updates storage and button immediately");
-                Button pause = Descendants(form).OfType<Button>().Single(b => b.Text == "暂停记录");
-                pause.PerformClick(); Assert(pause.Text == "继续记录", "pause action immediately changes its state");
-                pause.PerformClick();
-                search.Text = "missing-search-" + Guid.NewGuid().ToString("N"); Application.DoEvents();
-                Assert(list.Items.Count == 0, "empty search has no stale selection");
-                Assert(!copy.Enabled && Descendants(form).OfType<RichTextBox>().Single().Text.Contains("换个关键词"), "no-results state explains next step and disables copy");
-                search.Text = ""; Application.DoEvents();
-                Descendants(form).OfType<Button>().Single(b => b.Text == "图片").PerformClick(); Application.DoEvents();
-                deadline = DateTime.Now.AddSeconds(4);
-                while (DateTime.Now < deadline && !Descendants(form).OfType<PictureBox>().Single().Visible) { Application.DoEvents(); Thread.Sleep(25); }
-                Assert(Descendants(form).OfType<PictureBox>().Single().Image != null, "image preview loads asynchronously");
-                ClipEntry selectedImage = (ClipEntry)list.SelectedItem;
-                list.Invalidate(); Application.DoEvents();
-                deadline = DateTime.Now.AddSeconds(4);
-                while (DateTime.Now < deadline && !((HistoryList)list).HasThumbnail(selectedImage.Id)) { Application.DoEvents(); Thread.Sleep(25); }
-                Assert(((HistoryList)list).HasThumbnail(selectedImage.Id), "history cards load real image thumbnails");
-                Assert(!Descendants(form).OfType<Button>().Single(b => b.Text == "只要文字").Enabled, "image selection disables text-only action");
-                Image stablePreview = Descendants(form).OfType<PictureBox>().Single().Image;
-                string unrelated = "unrelated-" + Guid.NewGuid().ToString("N"); Clipboard.SetText(unrelated);
-                deadline = DateTime.Now.AddSeconds(4);
-                while (DateTime.Now < deadline && !store.Load().Any(e => e.Text == unrelated)) { Application.DoEvents(); Thread.Sleep(25); }
-                Application.DoEvents();
-                Assert(Object.ReferenceEquals(stablePreview, Descendants(form).OfType<PictureBox>().Single().Image), "unrelated clipboard update does not reload the current image preview");
-                Descendants(form).OfType<Button>().Single(b => b.Text == "全部").PerformClick(); Application.DoEvents();
-                TestUiResponsiveness(form, store);
-                using (Bitmap screenshot = new Bitmap(form.Width, form.Height))
-                {
-                    form.DrawToBitmap(screenshot, new Rectangle(Point.Empty, form.Size));
-                    screenshot.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ui-preview.png"));
-                }
-                form.ShutdownForTest();
-            }
-        }
-        private static System.Collections.Generic.IEnumerable<Control> Descendants(Control root)
-        {
-            foreach (Control child in root.Controls)
-            {
-                yield return child;
-                foreach (Control nested in Descendants(child)) yield return nested;
-            }
+            TestDesktop(store);
         }
     }
 }

@@ -11,11 +11,12 @@ namespace Shitie
         private readonly HistoryStore store;
         private readonly object memoryGate = new object();
         private long queuedBytes;
+        private readonly TextCoalescer coalescer;
         public event Action<ClipEntry> Saved;
         public event Action<string> Failed;
         public CaptureQueue(HistoryStore historyStore)
         {
-            store = historyStore;
+            store = historyStore; coalescer = new TextCoalescer(store);
             worker = new Thread(Run); worker.IsBackground = true; worker.Start();
         }
         private static long Size(ClipSnapshot snapshot)
@@ -39,9 +40,10 @@ namespace Shitie
         {
             foreach (ClipSnapshot snapshot in pending.GetConsumingEnumerable())
             {
-                try { store.Save(snapshot); if (Saved != null) Saved(snapshot.Entry); }
+                long originalSize = Size(snapshot);
+                try { coalescer.Prepare(snapshot); store.Save(snapshot); coalescer.Committed(snapshot.Entry); if (Saved != null) Saved(snapshot.Entry); }
                 catch (Exception ex) { if (Failed != null) Failed("保存失败：" + ex.Message); }
-                finally { lock (memoryGate) queuedBytes -= Size(snapshot); }
+                finally { lock (memoryGate) queuedBytes -= originalSize; }
             }
         }
         public void Dispose() { pending.CompleteAdding(); worker.Join(); pending.Dispose(); }

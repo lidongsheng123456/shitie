@@ -14,8 +14,11 @@ namespace Shitie
             using (Mutex mutex = new Mutex(true, "Local\\Shitie.ClipboardAssistant", out created))
             {
                 if (!created) { MessageBox.Show("拾贴已经运行，按 Ctrl+Shift+V 打开。", "拾贴"); return; }
-                Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
-                try { Application.Run(new MainForm(StorageLocation.Open())); }
+                try
+                {
+                    var application = new System.Windows.Application();
+                    using (DesktopShell shell = new DesktopShell(StorageLocation.Open())) application.Run(shell.Window);
+                }
                 catch (Exception ex) { MessageBox.Show(ex.Message, "拾贴启动失败"); }
             }
         }
