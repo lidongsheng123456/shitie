@@ -1,0 +1,13 @@
+build/
+data/
+history/
+*.pending/
+*.log
+*.user
+.vs/
+.vscode/
+.env
+.env.*
+!.env.example
+Thumbs.db
+.DS_Store

@@ -1,0 +1,13 @@
+$ErrorActionPreference = 'Stop'
+$projectRoot = Split-Path $PSScriptRoot -Parent
+$outputRoot = Join-Path $projectRoot 'build'
+New-Item -ItemType Directory -Path $outputRoot -Force | Out-Null
+$compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+$sources = @(Get-ChildItem -LiteralPath (Join-Path $projectRoot 'src') -Recurse -Filter '*.cs' | ForEach-Object FullName)
+$references = @('/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Runtime.Serialization.dll')
+& $compiler /nologo /target:winexe /optimize+ /utf8output "/win32manifest:$projectRoot\app.manifest" /main:Shitie.Program "/out:$outputRoot\Shitie.exe" $references $sources
+if ($LASTEXITCODE -ne 0) { throw '程序编译失败' }
+$testSource = Join-Path $projectRoot 'tests\IntegrationTests.cs'
+& $compiler /nologo /target:exe /utf8output "/win32manifest:$projectRoot\app.manifest" /main:Shitie.IntegrationTests "/out:$outputRoot\Shitie.Tests.exe" $references $sources $testSource
+if ($LASTEXITCODE -ne 0) { throw '测试编译失败' }
+Write-Output "Build complete: $outputRoot\Shitie.exe"
