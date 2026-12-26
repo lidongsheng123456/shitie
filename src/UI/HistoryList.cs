@@ -18,7 +18,7 @@ namespace Shitie
         private DateTime pulseStarted;
         public HistoryList(HistoryStore historyStore)
         {
-            store = historyStore; DrawMode = DrawMode.OwnerDrawFixed; ItemHeight = 124;
+            store = historyStore; DrawMode = DrawMode.OwnerDrawFixed; ItemHeight = 86;
             BorderStyle = BorderStyle.None; BackColor = Color.FromArgb(248, 249, 250); IntegralHeight = false;
             SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
             motion.Tick += delegate { if ((DateTime.UtcNow - pulseStarted).TotalMilliseconds > 950) motion.Stop(); RedrawEntry(pulsingId); };
@@ -88,13 +88,13 @@ namespace Shitie
             {
                 using (Image source = Image.FromFile(file))
                 {
-                    Bitmap result = new Bitmap(104, 82);
+                    Bitmap result = new Bitmap(72, 54);
                     using (Graphics g = Graphics.FromImage(result))
                     {
                         g.Clear(Color.FromArgb(239, 243, 241)); g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                        float scale = Math.Min(104F / source.Width, 82F / source.Height);
+                        float scale = Math.Min(72F / source.Width, 54F / source.Height);
                         int w = Math.Max(1, (int)(source.Width * scale)), h = Math.Max(1, (int)(source.Height * scale));
-                        g.DrawImage(source, (104 - w) / 2, (82 - h) / 2, w, h);
+                        g.DrawImage(source, (72 - w) / 2, (54 - h) / 2, w, h);
                     }
                     return result;
                 }
@@ -107,27 +107,26 @@ namespace Shitie
             ClipEntry entry = (ClipEntry)Items[e.Index]; bool selected = (e.State & DrawItemState.Selected) != 0;
             using (Brush canvas = new SolidBrush(BackColor)) e.Graphics.FillRectangle(canvas, e.Bounds);
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            Rectangle card = new Rectangle(e.Bounds.X + 1, e.Bounds.Y + 5, e.Bounds.Width - 10, e.Bounds.Height - 10);
+            Rectangle card = new Rectangle(e.Bounds.X + 1, e.Bounds.Y + 3, e.Bounds.Width - 10, e.Bounds.Height - 6);
             Color background = selected ? Color.FromArgb(228, 242, 235) : hovered == e.Index ? Color.FromArgb(239, 245, 242) : Color.White;
             if (entry.Id == pulsingId)
             {
                 float t = Math.Min(1F, (float)(DateTime.UtcNow - pulseStarted).TotalMilliseconds / 950);
                 background = Color.FromArgb((int)(200 + (background.R - 200) * t), (int)(239 + (background.G - 239) * t), (int)(220 + (background.B - 220) * t));
             }
-            using (GraphicsPath path = MotionButton.Rounded(card, 12))
+            using (GraphicsPath path = MotionButton.Rounded(card, 8))
             using (Brush fill = new SolidBrush(background)) e.Graphics.FillPath(fill, path);
-            if (selected) using (Pen line = new Pen(MainForm.Accent, 3)) e.Graphics.DrawLine(line, card.Left + 1, card.Top + 20, card.Left + 1, card.Bottom - 20);
+            if (selected) using (Pen line = new Pen(MainForm.Accent, 3)) e.Graphics.DrawLine(line, card.Left + 1, card.Top + 12, card.Left + 1, card.Bottom - 12);
             Bitmap thumbnail = Thumbnail(entry);
             int x = card.Left + 16;
-            if (thumbnail != null) { e.Graphics.DrawImage(thumbnail, x, card.Top + 16); x += 118; }
+            if (thumbnail != null) { e.Graphics.DrawImage(thumbnail, x, card.Top + 12); x += 86; }
             int width = Math.Max(20, card.Right - x - 16);
             string kind = entry.Kind == "数据" ? "其他内容" : entry.Kind;
-            string caption = (entry.Pinned ? "★ 已置顶   " : "") + kind + "  ·  " + FriendlyTime(entry.Created);
-            using (Font small = new Font(Font.FontFamily, 8.5F)) TextRenderer.DrawText(e.Graphics, caption, small, new Rectangle(x, card.Top + 11, width, 23), MainForm.Accent, TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
-            string summary = entry.Kind == "图片" ? "图片已保存，点击放大查看" : !String.IsNullOrEmpty(entry.Text) ? entry.Text : entry.Kind == "文件" ? entry.Title : "来自应用的内容，复制后回到原软件粘贴";
+            string caption = (entry.Pinned ? "★  " : "") + kind + "  ·  " + FriendlyTime(entry.Created);
+            string summary = entry.Kind == "图片" ? "图片" : !String.IsNullOrEmpty(entry.Text) ? entry.Text : entry.Kind == "文件" ? entry.Title : "应用内容";
             if (summary.Length > 250) summary = summary.Substring(0, 250) + "…";
-            TextRenderer.DrawText(e.Graphics, summary.Replace("\r", ""), Font, new Rectangle(x, card.Top + 38, width, 45), MainForm.Ink, TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.TextBoxControl);
-            using (Font small = new Font(Font.FontFamily, 8)) TextRenderer.DrawText(e.Graphics, entry.Kind == "文件" ? entry.Files.Count + " 个文件 / 文件夹 · 已另存副本" : entry.Kind == "文本" ? (entry.Text ?? "").Length + " 个字 · 双击复制" : "双击即可复制", small, new Rectangle(x, card.Bottom - 25, width, 20), Color.FromArgb(125, 137, 130), TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+            TextRenderer.DrawText(e.Graphics, summary.Replace("\r", ""), Font, new Rectangle(x, card.Top + 11, width, 36), MainForm.Ink, TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.TextBoxControl);
+            using (Font small = new Font(Font.FontFamily, 8.5F)) TextRenderer.DrawText(e.Graphics, caption, small, new Rectangle(x, card.Bottom - 25, width, 18), Color.FromArgb(116, 132, 122), TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
         }
         internal static string FriendlyTime(DateTime created)
         {
