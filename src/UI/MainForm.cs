@@ -78,7 +78,7 @@ namespace Shitie
             string selectedId = Selected == null ? null : Selected.Id;
             string query = search.Text.Trim();
             List<ClipEntry> visible = entries.Where(e => (filter == "全部" || filter == "置顶" && e.Pinned || e.Kind == filter) &&
-                (query.Length == 0 || ((e.Title ?? "") + "\n" + e.Text + "\n" + String.Join(" ", e.Formats.Select(f => f.Name).ToArray())).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0))
+                MatchesSearch(e, query))
                 .OrderByDescending(e => e.Pinned).ThenByDescending(e => e.Created).ToList();
             refreshing = true;
             // 增量维护列表，避免每次复制、搜索都清空原生窗口并重新擦背景。
@@ -86,9 +86,10 @@ namespace Shitie
             bool sameOrder = visible.Count == history.Items.Count && visible.Select(e => e.Id).SequenceEqual(history.Items.Cast<ClipEntry>().Select(e => e.Id));
             if (!sameOrder)
             {
+                HashSet<string> visibleIds = new HashSet<string>(visible.Select(e => e.Id));
                 history.BeginUpdate();
                 for (int index = history.Items.Count - 1; index >= 0; index--)
-                    if (!visible.Any(e => e.Id == ((ClipEntry)history.Items[index]).Id)) history.Items.RemoveAt(index);
+                    if (!visibleIds.Contains(((ClipEntry)history.Items[index]).Id)) history.Items.RemoveAt(index);
                 for (int index = 0; index < visible.Count; index++)
                 {
                     if (index < history.Items.Count && ((ClipEntry)history.Items[index]).Id == visible[index].Id) continue;
@@ -108,6 +109,13 @@ namespace Shitie
             refreshing = false; UpdateActions(); if (Selected != null) preview.ShowEntry(Selected, store);
         }
         private ClipEntry Selected { get { return history.SelectedItem as ClipEntry; } }
+        private static bool MatchesSearch(ClipEntry entry, string query)
+        {
+            if (query.Length == 0) return true;
+            if (!String.IsNullOrEmpty(entry.Title) && entry.Title.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            if (!String.IsNullOrEmpty(entry.Text) && entry.Text.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return entry.Formats.Any(f => !String.IsNullOrEmpty(f.Name) && f.Name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
+        }
         private void SelectionChanged()
         {
             if (refreshing) return;
