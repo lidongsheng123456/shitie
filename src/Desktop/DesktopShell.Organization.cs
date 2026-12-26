@@ -41,7 +41,7 @@ namespace Shitie
             {
                 GroupOption g=Find<ListBox>("Groups").SelectedItem as GroupOption;if(g==null||g.Key.Length==0)return;string name=g.Key;
                 StackPanel body=new StackPanel();body.Children.Add(new TextBlock{Text="内容会移回未分组，历史不会删除。",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,18)});
-                Button confirm=new Button{Content="删除分组",Background=Brushes.MistyRose};confirm.Click+=delegate{MoveGroup(name,"");CloseSidePage();RenderSelection();};body.Children.Add(confirm);ShowSidePage("删除「"+name+"」","group-delete",body,false);
+                Button confirm=new Button{Content="删除分组",Background=Brushes.MistyRose};confirm.Click+=delegate{MoveGroup(name,"");CloseBubble();RenderSelection();};body.Children.Add(confirm);ShowBubble("删除「"+name+"」","group-delete",body,"Groups");
             };menu.Items.Add(rename);menu.Items.Add(remove);Find<ListBox>("Groups").ContextMenu=menu;RefreshGroups();
         }
         private void BeginGroupName(string original)

@@ -13,7 +13,7 @@ Shitie saves clipboard history on your computer. Organize snippets with groups a
 - Assign a group and multiple tags. Click a tag or search for `#tag`.
 - Click an image for full-resolution viewing, wheel zoom, panning and PNG export.
 - Keep independent copies of real files and folders, so moving the originals does not break saved copies.
-- Edit organization in a nonmodal side panel. Status feedback stays below the content.
+- Edit organization in an anchored popover without leaving the preview. Status feedback stays below the content.
 - WPF virtualized list; clipboard reading, copying and image decoding run in the background.
 
 ## Get started

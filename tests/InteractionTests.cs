@@ -19,26 +19,29 @@ namespace Shitie
             Assert(row!=null,"visible list row has a real WPF input container");
             row.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,Environment.TickCount,MouseButton.Left){RoutedEvent=Mouse.PreviewMouseDownEvent});Pump();
         }
-        private static void TestInteractionPages(DesktopShell shell,HistoryStore store)
+        private static void TestInteractionPages(DesktopShell shell,HistoryStore store,bool isolated)
         {
             TextBox search=shell.Find<TextBox>("Search");search.Text="界面演示";Pump();ListBox list=shell.Find<ListBox>("History");
             ClipCard[] choices=list.Items.Cast<ClipCard>().Where(c=>c.Entry.Kind=="文本").Take(2).ToArray();
             ClickRecord(shell,choices[0]);Assert(list.SelectedItem==choices[0],"clicking a row switches selection");
             shell.SetOrganization(choices[0].Entry,"素材",new[]{"设计","参考"});Pump();
             Click(shell,"Organize");Assert(shell.Window.IsEnabled&&shell.Window.OwnedWindows.Count==0&&shell.TagInput!=null,"organization editor is inline and does not lock the list");
+            Assert(shell.Find<ScrollViewer>("TextScroll").IsVisible && shell.Find<TextBlock>("PreviewText").Text==choices[0].Entry.Text,"bubble retains preview");
+            CheckBubble(shell,"Organize");
             CaptureWindow(shell.Window,"ui-organize.png");
             ClickRecord(shell,choices[1]);Assert(list.SelectedItem==choices[1]&&shell.TagInput!=null,"list switches while organization editor remains open");
-            string before=System.Windows.Forms.Clipboard.GetText();TextBox input=shell.TagInput;input.Text="交互标签";input.Focus();
+            string before=isolated?null:System.Windows.Forms.Clipboard.GetText();TextBox input=shell.TagInput;input.Text="交互标签";input.Focus();
             input.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,PresentationSource.FromVisual(input),Environment.TickCount,Key.Enter){RoutedEvent=Keyboard.PreviewKeyDownEvent});
             input.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,PresentationSource.FromVisual(input),Environment.TickCount,Key.Enter){RoutedEvent=Keyboard.KeyDownEvent});Pump();
             Assert(store.Load().Single(e=>e.Id==choices[1].Entry.Id).Tags.Contains("交互标签"),"Enter adds tag to the currently selected record");
-            Assert(System.Windows.Forms.Clipboard.GetText()==before,"tag Enter does not accidentally copy and hide the app");
-            Click(shell,"Organize");Click(shell,"Settings");Assert(shell.Find<ContentControl>("SidePage").IsVisible&&shell.Window.IsEnabled,"settings page uses the shared nonmodal side panel");
+            if(!isolated)Assert(System.Windows.Forms.Clipboard.GetText()==before,"tag Enter does not accidentally copy and hide the app");
+            Click(shell,"Organize");Click(shell,"Settings");Assert(shell.Find<ContentControl>("Bubble").IsVisible&&shell.Window.IsEnabled,"settings page uses the shared nonmodal side panel");
+            CheckBubble(shell,"Settings");
             CaptureWindow(shell.Window,"ui-settings.png");
-            ClickRecord(shell,choices[0]);Assert(!shell.Find<ContentControl>("SidePage").IsVisible&&shell.Find<TextBlock>("PreviewText").Text==choices[0].Entry.Text,"row click exits settings and shows the selected content");
+            ClickRecord(shell,choices[0]);Assert(!shell.Find<ContentControl>("Bubble").IsVisible&&shell.Find<TextBlock>("PreviewText").Text==choices[0].Entry.Text,"row click exits settings and shows the selected content");
             Click(shell,"More");ContextMenu menu=shell.Find<Button>("More").ContextMenu;
             ((MenuItem)menu.Items[0]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));menu.IsOpen=false;Pump();
-            Assert(shell.Find<ContentControl>("SidePage").IsVisible&&shell.Window.IsEnabled,"details page is nonmodal");
+            Assert(shell.Find<ContentControl>("Bubble").IsVisible&&shell.Window.IsEnabled,"details page is nonmodal");
             ClickRecord(shell,choices[1]);Click(shell,"More");menu=shell.Find<Button>("More").ContextMenu;((MenuItem)menu.Items[1]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));menu.IsOpen=false;Pump();
             Assert(shell.Find<Border>("DeleteConfirm").IsVisible&&shell.Window.IsEnabled,"delete confirmation is inline");Click(shell,"DeleteNo");Assert(store.Load().Any(e=>e.Id==choices[1].Entry.Id),"cancel keeps the original record");
             ClipCard image=list.Items.Cast<ClipCard>().First(c=>c.Entry.Title=="界面演示图片");ClickRecord(shell,image);
@@ -58,7 +61,7 @@ namespace Shitie
             Assert(WaitDesktop(delegate{return !new GroupLibrary(store).Names.Contains("素材")&&store.Load().Single(e=>e.Id==choices[0].Entry.Id).Group=="设计素材";}),"inline group rename updates its records");
             groups.SelectedItem=groups.Items.Cast<object>().First(g=>g.ToString()=="设计素材");((MenuItem)groups.ContextMenu.Items[1]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));Pump();
             Assert(shell.Window.IsEnabled&&shell.Window.OwnedWindows.Count==0,"group delete confirmation stays in side panel");
-            DockPanel page=shell.Find<ContentControl>("SidePage").Content as DockPanel;StackPanel body=((ScrollViewer)page.Children[1]).Content as StackPanel;
+            DockPanel page=((Border)shell.Find<ContentControl>("Bubble").Content).Child as DockPanel;StackPanel body=((ScrollViewer)page.Children[1]).Content as StackPanel;
             body.Children.OfType<Button>().Single().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert(WaitDesktop(delegate{return !new GroupLibrary(store).Names.Contains("设计素材");}),"group deletion completes asynchronously");
             Assert(store.Load().Any(e=>e.Id==choices[0].Entry.Id&&String.IsNullOrEmpty(e.Group)),"deleting group keeps its records and moves them to ungrouped");
@@ -78,9 +81,25 @@ namespace Shitie
             }
             store.Save(TextSnapshot("界面演示 · 项目资料\nhttps://github.com/lidongsheng123456/shitie"));store.Save(TextSnapshot("界面演示 · 发布待办\n检查预览、标签与发布包"));
         }
+        private static void CheckBubble(DesktopShell shell,string target)
+        {
+            var popup=shell.Find<ContentControl>("Bubble");
+            shell.Window.UpdateLayout();
+            Rect area=new Rect(popup.TranslatePoint(new Point(),shell.Window),popup.RenderSize);
+            foreach(string name in new[]{"Copy","Plain","Pin","Organize","More",target})
+            {
+                var button=shell.Find<Button>(name);
+                Assert(!area.IntersectsWith(new Rect(button.TranslatePoint(new Point(),shell.Window),button.RenderSize)),target+" leaves "+name+" accessible");
+                if(name!="Copy" && name!="Settings")
+                {
+                    var path=(System.Windows.Shapes.Path)button.Content;
+                    Assert(path.ActualWidth>=20 && path.ActualHeight>=20 && button.ActualWidth>=path.ActualWidth,"icon fits "+name);
+                }
+            }
+        }
         private static void CaptureWindow(Window window,string filename)
         {
-            window.UpdateLayout();Pump();FrameworkElement content=window.Content as FrameworkElement;
+            WaitDesktop(delegate{return ((ContentControl)window.FindName("Bubble"))==null || ((ContentControl)window.FindName("Bubble")).Opacity>=.999;});window.UpdateLayout();Pump();FrameworkElement content=window.Content as FrameworkElement;
             RenderTargetBitmap render=new RenderTargetBitmap(Math.Max(1,(int)content.ActualWidth),Math.Max(1,(int)content.ActualHeight),96,96,PixelFormats.Pbgra32);render.Render(content);
             PngBitmapEncoder encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(render));using(FileStream output=File.Create(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,filename)))encoder.Save(output);
         }

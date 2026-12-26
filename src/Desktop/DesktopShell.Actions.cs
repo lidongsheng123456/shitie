@@ -37,6 +37,7 @@ namespace Shitie
             };
             Find<Button>("TogglePreview").Click += delegate
             {
+                CloseBubble();
                 bool show = Find<Border>("PreviewPane").Visibility != Visibility.Visible;
                 Find<Border>("PreviewPane").Visibility = show ? Visibility.Visible : Visibility.Collapsed;
                 Find<ColumnDefinition>("PreviewColumn").MinWidth = show ? 280 : 0;
@@ -55,7 +56,7 @@ namespace Shitie
         private void RenderSelection()
         {
             ClipCard card=Selected;string id=card==null?null:card.Entry.Id;bool changed=renderedSelectionId!=id;
-            if(sidePageKind!=null&&sidePageKind!="organize"){if(!changed)return;CloseSidePage();}
+            if(bubbleKind!=null&&bubbleKind!="organize"){if(changed)CloseBubble();}
             renderedSelectionId=id;
             if(changed){Find<Border>("DeleteConfirm").Visibility=Visibility.Collapsed;Find<Grid>("PreviewActions").Visibility=Visibility.Visible;deleteTarget=null;}
             int version = ++previewVersion;
@@ -65,9 +66,10 @@ namespace Shitie
             Find<System.Windows.Controls.Image>("PreviewImage").Visibility = Visibility.Collapsed;
             Find<ScrollViewer>("TextScroll").Visibility = Visibility.Visible;
             Find<TextBlock>("Loading").Visibility = Visibility.Collapsed;
-            if (card == null) { CloseSidePage(); Find<TextBlock>("PreviewText").Text = "选择左侧内容"; Find<TextBlock>("PreviewTitle").Text = "预览"; Find<TextBlock>("PreviewMeta").Text = ""; return; }
-            ClipEntry entry = card.Entry; Find<Button>("Pin").Content = entry.Pinned ? "★" : "☆";
-            if(sidePageKind=="organize"){RefreshOrganizationPage();return;}
+            if (card == null) { if(bubbleKind=="organize")CloseBubble(); Find<TextBlock>("PreviewText").Text = "选择左侧内容"; Find<TextBlock>("PreviewTitle").Text = "预览"; Find<TextBlock>("PreviewMeta").Text = ""; return; }
+            ClipEntry entry = card.Entry; Find<System.Windows.Shapes.Path>("StarIcon").Fill = entry.Pinned ? Brushes.SeaGreen : Brushes.Transparent;
+            Find<Button>("Pin").ToolTip = entry.Pinned ? "取消置顶" : "置顶";
+            if(bubbleKind=="organize"){RefreshOrganizationBubble();}
             RenderTags(entry);
             Find<TextBlock>("PreviewTitle").Text = entry.Kind == "图片" ? "图片" : entry.Kind == "文件" ? "文件" : "内容预览";
             Find<TextBlock>("PreviewMeta").Text = entry.Created.ToString("MM-dd HH:mm") + (entry.Kind == "文本" ? "  ·  " + (entry.Text ?? "").Length + " 字" : "");
@@ -120,7 +122,7 @@ namespace Shitie
         }
         private void Delete()
         {
-            if(Selected==null)return;deleteTarget=Selected.Entry;Find<Grid>("PreviewActions").Visibility=Visibility.Collapsed;Find<Border>("DeleteConfirm").Visibility=Visibility.Visible;
+            if(Selected==null)return;CloseBubble();deleteTarget=Selected.Entry;Find<Grid>("PreviewActions").Visibility=Visibility.Collapsed;Find<Border>("DeleteConfirm").Visibility=Visibility.Visible;
         }
         private string renderedSelectionId;
         private ClipEntry deleteTarget;

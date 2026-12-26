@@ -38,7 +38,7 @@ namespace Shitie
             Assert(entries.Count == 1, "plain/rich/plain updates persist as one history entry");
             Assert(entries[0].Formats.Any(f => f.Name == "HTML Format"), "later plain notification preserves rich-text payload");
         }
-        private static void TestDesktop(HistoryStore store)
+        private static void TestDesktop(HistoryStore store,bool isolated=false)
         {
             TestCoalescing(store);
             ClipSnapshot demo = TextSnapshot("会议纪要与待办\n\n整理本周任务，确认设计稿，准备发布。"); store.Save(demo);
@@ -55,8 +55,10 @@ namespace Shitie
                 var search = shell.Find<System.Windows.Controls.TextBox>("Search"); search.Text = "会议纪要"; Pump();
                 Assert(list.Items.Count == 1, "WPF search filters immediately");
                 Assert(shell.Find<TextBlock>("PreviewText").Text.Contains("本周任务"), "selection shows readable full content");
+                if(!isolated){
                 Click(shell,"Copy"); Assert(WaitDesktop(delegate { return System.Windows.Forms.Clipboard.GetText() == demo.Entry.Text; }), "asynchronous copy restores selected text");
                 Assert(WaitDesktop(delegate { return shell.Find<TextBlock>("Status").Text.Contains("已复制"); }), "copy produces fixed inline feedback");
+                }
                 Click(shell,"Pin"); Assert(store.Load().Any(e => e.Text == demo.Entry.Text && e.Pinned), "pin persists from WPF toolbar");
                 ClipEntry selected=((ClipCard)list.SelectedItem).Entry;
                 shell.SetOrganization(selected,"工作",new[]{"待办","资料","待办"});Pump();
@@ -72,7 +74,7 @@ namespace Shitie
                 ClipEntry updated=store.Load().Single(e=>e.Id==selected.Id);
                 Assert(updated.Group=="工作"&&updated.Tags.Contains("待办"),"format upgrades preserve group and tags");
                 search.Text="会议纪要";Pump();
-                TestInteractionPages(shell,store);
+                TestInteractionPages(shell,store,isolated);
                 Click(shell,"TogglePreview"); Assert(shell.Find<Border>("PreviewPane").Visibility == Visibility.Collapsed, "preview can collapse");
                 Click(shell,"TogglePreview");
                 search.Text = "no-match-" + Guid.NewGuid().ToString("N"); Pump();
@@ -89,6 +91,7 @@ namespace Shitie
                 shell.Window.Width=1060; shell.Window.Height=700; search.Text="会议纪要"; Pump();
                 shell.Window.UpdateLayout();
                 CaptureWindow(shell.Window,"ui-wpf-preview.png");
+                if(isolated)return;
                 Click(shell,"Pause"); string marker="desktop-listener-"+Guid.NewGuid().ToString("N"); System.Windows.Forms.Clipboard.SetText(marker);
                 Assert(WaitDesktop(delegate { return store.Load().Any(e=>e.Text==marker); }), "WPF shell persists a real clipboard event");
                 using (ManualResetEvent locked = new ManualResetEvent(false))

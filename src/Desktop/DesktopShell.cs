@@ -79,7 +79,7 @@ namespace Shitie
             queue.Saved += delegate(ClipEntry entry) { Dispatch(delegate { Saved(entry); }); };
             queue.Failed += delegate(string error) { Dispatch(delegate { Feedback(error, true); }); };
             retry.Tick += delegate { retry.Stop(); ReadClipboard(); };
-            WireActions(); WireOrganization(); BuildTray();
+            WireBubbles(); WireActions(); WireOrganization(); BuildTray();
         }
         private bool Filter(object value)
         {
@@ -102,7 +102,7 @@ namespace Shitie
         private void Saved(ClipEntry entry)
         {
             ClipCard old = cards.FirstOrDefault(c => c.Entry.Id == entry.Id || TextCoalescer.Key(c.Entry) == TextCoalescer.Key(entry));
-            ClipCard selection=Selected;bool follow=(selection==null||History.SelectedIndex<=0)&&sidePageKind!="organize";
+            ClipCard selection=Selected;bool follow=(selection==null||History.SelectedIndex<=0)&&bubbleKind!="organize";
             updatingView=true;ClipCard card=old;
             if(card==null){card=new ClipCard(entry,store,Window.Dispatcher);cards.Insert(0,card);}else{DateTime previous=card.Entry.Created;card.Update(entry);if(entry.Created>previous&&cards.IndexOf(card)>0)cards.Move(cards.IndexOf(card),0);}
             view.Refresh();UpdateCount();RefreshGroups();
@@ -113,11 +113,11 @@ namespace Shitie
         }
         private void Feedback(string text, bool error) { Find<TextBlock>("Status").Text = text; Find<System.Windows.Shapes.Ellipse>("StatusDot").Fill = error ? Brushes.IndianRed : new SolidColorBrush(Color.FromRgb(71,149,117)); }
         private void Dispatch(Action action) { if (!exiting && !Window.Dispatcher.HasShutdownStarted) Window.Dispatcher.BeginInvoke(action); }
-        private void Reveal() { if(imageViewer!=null)imageViewer.Close(); Window.Show(); Window.WindowState = WindowState.Normal; Window.Activate(); Find<TextBox>("Search").Focus(); }
+        private void Reveal() { CloseBubble(); if(imageViewer!=null)imageViewer.Close(); Window.Show(); Window.WindowState = WindowState.Normal; Window.Activate(); Find<TextBox>("Search").Focus(); }
         private void OnKey(object sender, KeyEventArgs e)
         {
             if(e.Key==Key.Escape&&Find<Border>("GroupNameEditor").Visibility==Visibility.Visible){Find<Border>("GroupNameEditor").Visibility=Visibility.Collapsed;e.Handled=true;return;}
-            if(e.Key==Key.Escape&&sidePageKind!=null){CloseSidePage();RenderSelection();e.Handled=true;return;}
+            if(e.Key==Key.Escape&&bubbleKind!=null){CloseBubble();e.Handled=true;return;}
             if(e.Key==Key.Enter && Keyboard.FocusedElement is TextBox && Keyboard.FocusedElement!=Find<TextBox>("Search"))return;
             if (e.Key == Key.Escape) { Window.Hide(); e.Handled = true; }
             else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { Find<TextBox>("Search").Focus(); e.Handled = true; }
