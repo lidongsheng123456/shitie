@@ -1,0 +1,37 @@
+name: Windows release
+on:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        shell: pwsh
+        run: |
+          ./scripts/build.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./build/Shitie.Tests.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package
+        shell: pwsh
+        run: |
+          $packageRoot = 'build/package'
+          New-Item -ItemType Directory -Path "$packageRoot/scripts" -Force | Out-Null
+          Copy-Item build/Shitie.exe,README.md,LICENSE -Destination $packageRoot
+          Copy-Item scripts/install.ps1 -Destination "$packageRoot/scripts"
+          $archive = "build/Shitie-$env:GITHUB_REF_NAME-windows.zip"
+          Compress-Archive -Path "$packageRoot/*" -DestinationPath $archive
+          $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $(Split-Path $archive -Leaf)" | Set-Content build/SHA256SUMS.txt -Encoding utf8
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$env:GITHUB_REF_NAME" "build/Shitie-$env:GITHUB_REF_NAME-windows.zip" build/SHA256SUMS.txt --verify-tag --title "Shitie $env:GITHUB_REF_NAME" --notes-file CHANGELOG.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
