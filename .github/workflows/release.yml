@@ -1,5 +1,11 @@
 name: Windows release
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag already pushed to the repository
+        required: true
+        default: v0.2.0
   push:
     tags:
       - 'v*'
@@ -8,6 +14,8 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
       - name: Build and test
@@ -24,7 +32,9 @@ jobs:
           New-Item -ItemType Directory -Path "$packageRoot/scripts" -Force | Out-Null
           Copy-Item build/Shitie.exe,README.md,LICENSE -Destination $packageRoot
           Copy-Item scripts/install.ps1 -Destination "$packageRoot/scripts"
-          $archive = "build/Shitie-$env:GITHUB_REF_NAME-windows.zip"
+          $version = (Get-Item build/Shitie.exe).VersionInfo.ProductVersion
+          if ($env:RELEASE_TAG -ne "v$version") { throw "Tag and binary version differ" }
+          $archive = "build/Shitie-$env:RELEASE_TAG-windows.zip"
           Compress-Archive -Path "$packageRoot/*" -DestinationPath $archive
           $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $(Split-Path $archive -Leaf)" | Set-Content build/SHA256SUMS.txt -Encoding utf8
@@ -33,5 +43,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$env:GITHUB_REF_NAME" "build/Shitie-$env:GITHUB_REF_NAME-windows.zip" build/SHA256SUMS.txt --verify-tag --title "Shitie $env:GITHUB_REF_NAME" --notes-file CHANGELOG.md
+          gh release view "$env:RELEASE_TAG" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "$env:RELEASE_TAG" "build/Shitie-$env:RELEASE_TAG-windows.zip" build/SHA256SUMS.txt --clobber
+          } else {
+            gh release create "$env:RELEASE_TAG" "build/Shitie-$env:RELEASE_TAG-windows.zip" build/SHA256SUMS.txt --verify-tag --title "Shitie $env:RELEASE_TAG" --notes-file CHANGELOG.md
+          }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

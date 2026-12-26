@@ -20,6 +20,12 @@ namespace Shitie
             ClipEntry originalEntry = null;
             try
             {
+                if(args.Contains("--clean-probes"))
+                {
+                    HistoryStore actual=StorageLocation.Open();int removed=0;
+                    foreach(ClipEntry entry in actual.Load())if(System.Text.RegularExpressions.Regex.IsMatch(entry.Text??"",@"^(listener-|unrelated-|ui-heartbeat-|desktop-listener-|wpf-heartbeat-|合并测试-|拾贴实际程序自检-)[0-9a-f]{32}$")){actual.Delete(entry);removed++;}
+                    Console.WriteLine("Removed generated test probes: "+removed);return 0;
+                }
                 if (args.Contains("--real-store"))
                 {
                     TestRealStore(); Console.WriteLine("PASS: " + checks + " real-store checks"); return 0;
@@ -127,6 +133,11 @@ namespace Shitie
             queue.Saved += delegate { Interlocked.Increment(ref saved); };
             queue.Add(TextSnapshot("queued record")); queue.Dispose();
             Assert(saved == 1, "queue drains before shutdown");
+            TestCoalescing(store);
+            ClipSnapshot organized=TextSnapshot("组织信息-"+Guid.NewGuid().ToString("N"));store.Save(organized);
+            organized.Entry.Group="项目";organized.Entry.Tags.Add("参考");store.Update(organized.Entry);
+            ClipEntry organizedAgain=new HistoryStore(store.Root).Load().Single(e=>e.Id==organized.Entry.Id);
+            Assert(organizedAgain.Group=="项目"&&organizedAgain.Tags.Contains("参考"),"group and tags survive storage reload");
             ClipSnapshot recovered = TextSnapshot("legacy pending recovery");
             string legacyId = recovered.Entry.Id;
             store.Save(recovered);

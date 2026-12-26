@@ -18,6 +18,7 @@ namespace Shitie
         {
             Find<Button>("Copy").Click += delegate { Copy(false, false); };
             Find<Button>("Plain").Click += delegate { Copy(true, false); };
+            Find<Button>("Organize").Click += delegate { EditOrganization(); };
             Find<Button>("Pin").Click += delegate
             {
                 if (Selected == null) return; ClipEntry entry = Selected.Entry;
@@ -37,7 +38,7 @@ namespace Shitie
                 Find<Border>("PreviewPane").Visibility = show ? Visibility.Visible : Visibility.Collapsed;
                 Find<ColumnDefinition>("PreviewColumn").MinWidth = show ? 280 : 0;
                 Find<ColumnDefinition>("PreviewColumn").Width = show ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-                Find<ColumnDefinition>("ListColumn").Width = show ? new GridLength(390) : new GridLength(1, GridUnitType.Star);
+                Find<ColumnDefinition>("ListColumn").Width = show ? new GridLength(350) : new GridLength(1, GridUnitType.Star);
             };
             Find<Button>("More").Click += delegate
             {
@@ -52,14 +53,17 @@ namespace Shitie
         {
             int version = ++previewVersion; ClipCard card = Selected;
             Find<Button>("Copy").IsEnabled = card != null; Find<Button>("More").IsEnabled = card != null; Find<Button>("Pin").IsEnabled = card != null;
+            Find<Button>("Organize").IsEnabled=card!=null; Find<WrapPanel>("PreviewTags").Children.Clear();
             Find<Button>("Plain").IsEnabled = card != null && !String.IsNullOrEmpty(card.Entry.Text);
             Find<System.Windows.Controls.Image>("PreviewImage").Visibility = Visibility.Collapsed;
             Find<ScrollViewer>("TextScroll").Visibility = Visibility.Visible;
             Find<TextBlock>("Loading").Visibility = Visibility.Collapsed;
             if (card == null) { Find<TextBlock>("PreviewText").Text = "选择左侧内容"; Find<TextBlock>("PreviewTitle").Text = "预览"; Find<TextBlock>("PreviewMeta").Text = ""; return; }
             ClipEntry entry = card.Entry; Find<Button>("Pin").Content = entry.Pinned ? "★" : "☆";
+            RenderTags(entry);
             Find<TextBlock>("PreviewTitle").Text = entry.Kind == "图片" ? "图片" : entry.Kind == "文件" ? "文件" : "内容预览";
             Find<TextBlock>("PreviewMeta").Text = entry.Created.ToString("MM-dd HH:mm") + (entry.Kind == "文本" ? "  ·  " + (entry.Text ?? "").Length + " 字" : "");
+            if(!String.IsNullOrEmpty(entry.Group)) Find<TextBlock>("PreviewMeta").Text+="  ·  "+entry.Group;
             string text = entry.Text ?? "";
             Find<TextBlock>("PreviewText").Text = text.Length > 50000 ? text.Substring(0,50000) + "\n…" : text;
             if (entry.Kind == "文件") Find<TextBlock>("PreviewText").Text = String.Join("\n\n", entry.Files.Select(Path.GetFileName).ToArray());
@@ -128,6 +132,8 @@ namespace Shitie
         private void BuildTray()
         {
             tray = new System.Windows.Forms.NotifyIcon { Icon = System.Drawing.SystemIcons.Application, Text = "拾贴", Visible = true };
+            using(Stream stream=typeof(DesktopShell).Assembly.GetManifestResourceStream("Shitie.AppIcon.ico"))
+            using(System.Drawing.Icon icon=new System.Drawing.Icon(stream)) tray.Icon=(System.Drawing.Icon)icon.Clone();
             var menu = new System.Windows.Forms.ContextMenuStrip(); menu.Items.Add("打开拾贴",null,delegate { Reveal(); }); menu.Items.Add("退出",null,delegate { Dispose(); }); tray.ContextMenuStrip = menu;
             tray.DoubleClick += delegate { Reveal(); };
         }

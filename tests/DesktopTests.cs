@@ -49,6 +49,7 @@ namespace Shitie
                 Click(shell, "Pause"); shell.Window.Show(); Pump();
                 var list = shell.Find<System.Windows.Controls.ListBox>("History");
                 Assert(shell.Window.IsVisible, "new WPF shell renders");
+                Assert(shell.Window.Icon!=null && shell.Find<System.Windows.Controls.Image>("AppLogo").Source!=null,"custom logo is embedded in window and header");
                 Assert(list.Items.Cast<ClipCard>().Count(c => c.Entry.Text == demo.Entry.Text) == 1, "old duplicate text appears as one card without deleting stored data");
                 var search = shell.Find<System.Windows.Controls.TextBox>("Search"); search.Text = "会议纪要"; Pump();
                 Assert(list.Items.Count == 1, "WPF search filters immediately");
@@ -56,6 +57,20 @@ namespace Shitie
                 Click(shell,"Copy"); Assert(WaitDesktop(delegate { return System.Windows.Forms.Clipboard.GetText() == demo.Entry.Text; }), "asynchronous copy restores selected text");
                 Assert(WaitDesktop(delegate { return shell.Find<TextBlock>("Status").Text.Contains("已复制"); }), "copy produces fixed inline feedback");
                 Click(shell,"Pin"); Assert(store.Load().Any(e => e.Text == demo.Entry.Text && e.Pinned), "pin persists from WPF toolbar");
+                ClipEntry selected=((ClipCard)list.SelectedItem).Entry;
+                shell.SetOrganization(selected,"工作",new[]{"待办","资料","待办"});Pump();
+                ClipEntry organized=store.Load().Single(e=>e.Id==selected.Id);
+                Assert(organized.Group=="工作"&&organized.Tags.Count==2,"group and multiple unique tags persist");
+                Assert(new GroupLibrary(store).Names.Contains("工作"),"group library survives reload");
+                search.Text="#待办";Pump();Assert(list.Items.Count==1,"tag search finds assigned record");search.Clear();Pump();
+                var groupList=shell.Find<System.Windows.Controls.ListBox>("Groups");
+                groupList.SelectedItem=groupList.Items.Cast<object>().First(g=>g.ToString()=="工作");Pump();
+                Assert(list.Items.Count==1,"sidebar group filters history");
+                foreach(Button filter in shell.Find<StackPanel>("Filters").Children)if(filter.Tag.ToString()=="全部")filter.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
+                ClipSnapshot repeated=TextSnapshot(selected.Text);using(CaptureQueue upgrades=new CaptureQueue(store))upgrades.Add(repeated);
+                ClipEntry updated=store.Load().Single(e=>e.Id==selected.Id);
+                Assert(updated.Group=="工作"&&updated.Tags.Contains("待办"),"format upgrades preserve group and tags");
+                search.Text="会议纪要";Pump();
                 Click(shell,"TogglePreview"); Assert(shell.Find<Border>("PreviewPane").Visibility == Visibility.Collapsed, "preview can collapse");
                 Click(shell,"TogglePreview");
                 search.Text = "no-match-" + Guid.NewGuid().ToString("N"); Pump();

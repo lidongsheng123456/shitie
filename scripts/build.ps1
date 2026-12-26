@@ -9,6 +9,9 @@ $wpfRoot = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\WPF'
 foreach ($assembly in @('PresentationFramework.dll','PresentationCore.dll','WindowsBase.dll')) { $references += "/r:$wpfRoot\$assembly" }
 $references += '/r:System.Xaml.dll'
 $references += "/resource:$projectRoot\src\Desktop\Shell.xaml,Shitie.Shell.xaml"
+$references += "/resource:$projectRoot\assets\logo.png,Shitie.Logo.png"
+$references += "/resource:$projectRoot\assets\shitie.ico,Shitie.AppIcon.ico"
+$references += "/win32icon:$projectRoot\assets\shitie.ico"
 & $compiler /nologo /target:winexe /optimize+ /utf8output "/win32manifest:$projectRoot\app.manifest" /main:Shitie.Program "/out:$outputRoot\Shitie.exe" $references $sources
 if ($LASTEXITCODE -ne 0) { throw '程序编译失败' }
 $testSources = @(Get-ChildItem -LiteralPath (Join-Path $projectRoot 'tests') -Filter '*.cs' | ForEach-Object FullName)

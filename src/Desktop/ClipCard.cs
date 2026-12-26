@@ -20,6 +20,7 @@ namespace Shitie
             Entry = entry;
             Title = entry.Kind == "图片" ? "图片" : (entry.Title ?? "应用内容").Replace('\r',' ').Replace('\n',' ');
             Subtitle = (entry.Pinned ? "★  " : "") + entry.Kind + " · " + entry.Created.ToString(entry.Created.Date == DateTime.Today ? "HH:mm" : "MM-dd HH:mm");
+            if(entry.Tags!=null && entry.Tags.Count>0) Subtitle += "  #" + String.Join(" #",entry.Tags.ToArray());
             Glyph = entry.Kind == "图片" ? "▧" : entry.Kind == "文件" ? "▱" : "T";
             string image = Path.Combine(store.EntryPath(entry), "preview.png");
             if (File.Exists(image)) Task.Run(delegate

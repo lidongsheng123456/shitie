@@ -14,6 +14,8 @@ namespace Shitie
         [DataMember] public string Kind;
         [DataMember] public string Fingerprint;
         [DataMember] public bool Pinned;
+        [DataMember] public string Group;
+        [DataMember] public List<string> Tags = new List<string>();
         [DataMember] public List<FormatInfo> Formats = new List<FormatInfo>();
         [DataMember] public List<string> Files = new List<string>();
         [DataMember] public List<string> Notes = new List<string>();

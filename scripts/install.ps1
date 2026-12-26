@@ -12,6 +12,7 @@ $shell = New-Object -ComObject WScript.Shell
 foreach ($folder in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
     $shortcut = $shell.CreateShortcut((Join-Path $folder 'Shitie.lnk'))
     $shortcut.TargetPath = $targetExe
+    $shortcut.IconLocation = "$targetExe,0"
     $shortcut.WorkingDirectory = $installRoot
     $shortcut.Save()
 }

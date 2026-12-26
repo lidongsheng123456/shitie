@@ -9,6 +9,7 @@ namespace Shitie
     public class HistoryStore
     {
         public readonly string Root;
+        private readonly object metadataGate = new object();
         public HistoryStore(string root) { Root = Path.GetFullPath(root); Directory.CreateDirectory(Root); }
         public string EntryPath(ClipEntry entry)
         {
@@ -32,6 +33,7 @@ namespace Shitie
                     using (FileStream stream = File.OpenRead(metadata))
                     {
                         ClipEntry entry = (ClipEntry)new DataContractJsonSerializer(typeof(ClipEntry)).ReadObject(stream);
+                        if (entry.Tags == null) entry.Tags = new List<string>();
                         if (EntryPath(entry) == directory) result.Add(entry);
                     }
                 }
@@ -48,7 +50,12 @@ namespace Shitie
                 File.WriteAllBytes(Path.Combine(stage, snapshot.Entry.Formats[index].File), snapshot.Payloads[index]);
             if (snapshot.Preview != null) File.WriteAllBytes(Path.Combine(stage, "preview.png"), snapshot.Preview);
             SaveFiles(snapshot, stage);
-            WriteMetadata(snapshot.Entry, stage);
+            lock (metadataGate)
+            {
+                ClipEntry previous = ReadExisting(snapshot.Entry);
+                if (previous != null) { snapshot.Entry.Pinned = previous.Pinned; snapshot.Entry.Group = previous.Group; snapshot.Entry.Tags = previous.Tags; }
+                WriteMetadata(snapshot.Entry, stage);
+            }
             // entry.json 是提交标记：它出现前，加载器不会把未写完的目录当成记录。
             // 不依赖目录重命名，兼容当前本机数据目录的访问限制。
         }
@@ -86,7 +93,25 @@ namespace Shitie
             foreach (string child in Directory.GetFileSystemEntries(source)) CopyPath(child, Path.Combine(destination, Path.GetFileName(child)));
         }
 
-        public void Update(ClipEntry entry) { WriteMetadata(entry, EntryPath(entry)); }
+        public void Update(ClipEntry entry)
+        {
+            lock (metadataGate)
+            {
+                ClipEntry latest = ReadExisting(entry) ?? entry;
+                latest.Pinned = entry.Pinned; latest.Group = entry.Group; latest.Tags = entry.Tags ?? new List<string>();
+                WriteMetadata(latest, EntryPath(latest));
+            }
+        }
+        internal ClipEntry ReadExisting(ClipEntry entry)
+        {
+            string path = Path.Combine(EntryPath(entry),"entry.json");
+            if (!File.Exists(path)) return null;
+            using (FileStream stream = new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+            {
+                ClipEntry latest = (ClipEntry)new DataContractJsonSerializer(typeof(ClipEntry)).ReadObject(stream);
+                if(latest.Tags==null) latest.Tags=new List<string>(); return latest;
+            }
+        }
         private static void WriteMetadata(ClipEntry entry, string directory)
         {
             string path = Path.Combine(directory, "entry.json");

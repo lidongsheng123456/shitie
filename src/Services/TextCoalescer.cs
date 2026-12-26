@@ -28,7 +28,9 @@ namespace Shitie
             string key = Key(incoming.Entry); ClipEntry previous;
             if (known.TryGetValue(key, out previous) && File.Exists(Path.Combine(store.EntryPath(previous), "entry.json")))
             {
+                previous = store.ReadExisting(previous) ?? previous;
                 incoming.Entry.Id = previous.Id; incoming.Entry.Pinned = previous.Pinned;
+                incoming.Entry.Group = previous.Group; incoming.Entry.Tags = new List<string>(previous.Tags ?? new List<string>());
                 // 文字先到、富文本后到时更新同一记录；后续纯文字通知也不丢弃已有富文本。
                 HashSet<string> names = new HashSet<string>(incoming.Entry.Formats.Select(f => f.Name));
                 foreach (FormatInfo format in previous.Formats)

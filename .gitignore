@@ -11,3 +11,8 @@ history/
 !.env.example
 Thumbs.db
 .DS_Store
+*.bin
+**/entry.json
+groups.json
+*.tmp
+*.pfx

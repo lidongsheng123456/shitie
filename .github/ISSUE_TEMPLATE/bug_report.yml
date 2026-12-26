@@ -1,0 +1,36 @@
+name: 问题反馈
+description: 报告保存、复制、界面或兼容性问题
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: 拾贴版本
+      placeholder: 例如 v0.2.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Windows 版本和显示缩放
+      placeholder: 例如 Windows 11，150%，双显示器
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 怎样复现
+      description: 请写明复制来源软件、内容类型和操作步骤，不要填写密码或真实敏感内容。
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 预期与实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: 截图或错误信息
+      description: 上传前请遮住个人信息，不要上传剪贴板历史目录。
