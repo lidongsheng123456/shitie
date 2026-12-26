@@ -1,65 +1,79 @@
-# 拾贴 · Windows 剪贴板助手
+<p align="center"><img src="assets/logo.png" width="76" alt="拾贴 Logo"></p>
+<h1 align="center">拾贴 · Shitie</h1>
+<p align="center">文字、截图、文件，复制之后随时找回。</p>
+<p align="center"><a href="https://github.com/lidongsheng123456/shitie/releases/latest"><strong>下载 Windows 版</strong></a> · <a href="README.en.md">English</a> · <a href="https://github.com/lidongsheng123456/shitie/issues/new/choose">反馈问题</a> · <a href="LICENSE">MIT</a></p>
 
-轻量、开源、无需账号的本机剪贴板历史。复制过的内容，随时找回来。
+[![Windows build](https://github.com/lidongsheng123456/shitie/actions/workflows/build.yml/badge.svg)](https://github.com/lidongsheng123456/shitie/actions/workflows/build.yml)
 
-[下载 Windows 版本](https://github.com/lidongsheng123456/shitie/releases) · [报告问题](https://github.com/lidongsheng123456/shitie/issues) · [MIT 许可证](LICENSE)
+**离线、本机保存、无需账号。** 拾贴是一款开源 Windows 剪贴板助手：记住运行期间复制的内容，用分组和标签整理，再快速复制到需要的地方。
 
-![拾贴 WPF 界面，使用脱敏演示内容](docs/images/desktop.png)
+![界面交互概览，使用演示数据](docs/images/interaction-demo.gif)
 
-默认一直保留历史，由你手动删除。数据位于 `%LOCALAPPDATA%\Programs\Shitie\data\history`，不会上传服务器。历史没有应用层加密，复制的密码等内容也可能保存，请使用暂停和删除功能管理。
+*交互概览使用受控演示数据，展示实际界面的预览、整理、设置和图片查看。*
 
-旧版 `%LOCALAPPDATA%\Shitie\history` 中已写完整的历史（含 `.pending` 目录）会自动复制迁移，旧文件保持不动；未写完整的记录不会显示。升级程序时只替换可执行文件，保留 `data/`。
+## 可以帮你做什么
 
-## 使用
+- **少翻找**：搜索以前复制的文字、链接、图片和文件名，常用内容可以置顶。
+- **整理资料**：一个记录归入一个分组，可添加多个标签；点击标签或搜索 `#标签名` 筛选。
+- **看清截图**：点击图片放大，滚轮缩放、拖动平移，支持100%、适应窗口和另存为PNG。
+- **留住文件副本**：复制实际文件或文件夹时另存副本，原路径变化后仍可从历史恢复。
+- **操作不断线**：整理、设置、详情使用侧栏，不锁住列表；反馈固定在底部，不遮挡按钮。
 
-Windows 10 / 11，需要系统提供的 .NET Framework 4.8。无需安装 .NET SDK。
+## 一分钟开始
 
-下载发布包，解压后双击 `Shitie.exe`。如需桌面和开始菜单快捷方式，在解压目录运行：
+1. 从 [Releases](https://github.com/lidongsheng123456/shitie/releases/latest) 下载 `Shitie-版本号-windows.zip` 并解压。
+2. 双击 `Shitie.exe`，之后复制的内容会自动保存。
+3. 按 **Ctrl+Shift+V** 呼出。单击记录看预览，**双击或回车复制**，回到目标软件按 Ctrl+V。
+
+需要桌面快捷方式时，在解压目录运行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/install.ps1
 ```
 
-运行 `build\Shitie.exe`。`Ctrl+Shift+V` 呼出窗口；输入关键字搜索，双击或按 Enter 恢复选中记录，然后回到目标软件按 Ctrl+V。关闭窗口后继续在托盘保存，右键托盘可退出。可暂停记录、置顶、删除、打开数据目录、设置登录启动。
+Windows 10 / 11，需 .NET Framework 4.8，不需要 .NET SDK。关闭窗口后仍在托盘记录；从托盘或设置中退出。登录启动为可选设置。安装包未进行代码签名，同页提供 `SHA256SUMS.txt` 供校验。
 
-界面使用 WPF 重构：窄侧栏分类、紧凑虚拟化列表和可折叠预览。文字、图片缩略图和文件名直接显示在列表里，右侧展示完整内容。右上角可收起预览；底部状态栏始终不覆盖操作。
+## 常用操作
 
-单击「复制」保留窗口，双击记录或按 Enter 复制后收起。预览下方 T 图标仅复制文字，星形图标置顶，省略号菜单查看详情或删除。右上角暂停与设置菜单管理记录和登录启动。复制、读取和图片解码在后台执行，长文字只预览前 5 万字，复制仍保留全文。
-
-相同文字的多次格式通知更新同一记录，保留后续收到的富文本格式。旧版已有重复文字在列表里合并显示，原始历史文件不删除。
-
-## 分组和标签
-
-左侧「分组」旁的加号新建分组。选中记录，点预览工具栏的 `⌗` 编辑分组与多个标签；标签输入后按回车添加，点标签右侧 `×` 移除。右键分组可重命名或删除，删除分组只把内容移回未分组。点击内容上方的标签可筛选，也可以搜索 `#标签名`。
-
-专属 Logo 已嵌入程序、窗口、托盘和 Windows 多尺寸图标，原图和 ICO 位于 `assets/`。
-
-## 保存范围
-
-| 内容 | 保存方式与边界 |
+| 想做什么 | 怎样操作 |
 | --- | --- |
-| 文本、网页 HTML、RTF 富文本、URL | 同一条记录保存多个原始格式，粘贴软件自行选择 |
-| 截图、图片 | 保存 DIB/PNG 等可读取格式，并生成 PNG 预览 |
-| 文件、文件夹 | 递归保存独立副本，恢复时以复制操作提供副本路径；不会执行原来的剪切操作 |
-| 音频、应用自定义格式 | 尽可能保存可读取的全局内存数据，增强型图元文件单独处理 |
-| 软件内部对象、虚拟文件、私有句柄 | 不保证可恢复，无法读取的格式记入详情；邮箱附件等应先保存成实际文件再复制 |
+| 快速打开 | `Ctrl+Shift+V` |
+| 搜索 | 顶部搜索框，或 `Ctrl+F` |
+| 再次复制 | 双击记录 / 回车 / 右侧「复制」 |
+| 只要纯文字 | 预览工具栏的 `T` |
+| 新建分组 | 左侧分组旁 `+`，输入名称后回车 |
+| 分组、打标签 | 选中记录后点击 `⌗`；标签回车添加，修改自动保存 |
+| 查看大图 | 点击右侧图片；滚轮缩放，拖动平移，`Esc` 关闭 |
+| 暂停记录 | 顶部暂停按钮 |
 
-Windows 没有一种可永久序列化所有软件内部对象的通用方式。单个原始格式超过 128 MiB、单条原始数据超过 256 MiB 时跳过并显示原因；待保存队列最多 24 条、合计 512 MiB，防止监听进程耗尽内存。文件副本不受这个大小限制，但需要足够磁盘空间；符号链接和目录联接不跟随，跳过的内容会显示原因。复制时源文件仍需可读。相同的连续非文件内容合并；置顶只影响排列。
+<details>
+<summary>更多界面：整理、设置、图片查看</summary>
 
-程序运行时才能记录，无法找回启动前已经被替换的内容。系统忙时短暂重试；复制变化快于系统提供数据的速度时仍可能漏项。恢复不会自动向其他窗口发送按键。
+![内嵌整理面板](docs/images/organize.png)
+![设置页](docs/images/settings.png)
+![图片查看器](docs/images/image-viewer.png)
 
-## 构建与验证
+</details>
 
-在本目录运行 `powershell -ExecutionPolicy Bypass -File scripts/build.ps1`。使用 Windows 自带 .NET Framework 编译器、WPF 和原生剪贴板接口，无额外 NuGet 依赖。
+## 保存范围和隐私
 
-运行 `build\Shitie.Tests.exe` 执行存储测试；加 `--clipboard` 执行真实剪贴板格式往返及窗口渲染测试。剪贴板测试会临时替换当前内容，并尝试在结束后恢复。构建产物在已忽略的 `build/` 下。
+支持普通文字、URL、HTML/RTF 富文本、截图与图片、实际文件和文件夹；同时尽量保留应用提供的原始格式。**无法保证永久恢复所有软件的内部对象、虚拟附件或私有句柄。** 具体格式和容量边界见 [保存范围](docs/clipboard-formats.md)。
 
-`--real-store` 在真实应用数据目录验证保存、更新和删除自检记录；`--app-probe` 在拾贴已运行时验证桌面程序实际监听并落盘，测试结束删除自检记录并恢复剪贴板。后者结束后重启拾贴可刷新列表。
+历史保存在 `%LOCALAPPDATA%\Programs\Shitie\data\history`，默认永久保留，手动删除，不上传服务器。当前**没有应用层加密**，密码等敏感内容也可能被记录。请按需要暂停记录和删除历史，不要在 Issue 中上传真实历史目录。
 
-## 结构
+启动前已被替换的剪贴板内容无法找回。旧版历史会自动迁移；同一文字的格式更新合并为一条，已有重复记录合并显示，原文件不批量删除。升级前先从托盘退出，只替换程序，不删除 `data/`。
 
-`src/Domain` 保存记录模型，`src/Services` 负责剪贴板、持久化与后台队列，`src/Desktop` 保存 XAML 视图和交互，`src/Platform` 封装 Windows 接口。关闭程序后可备份整个 `Shitie` 数据目录。
+## 开发与参与
 
-## 参与和许可证
+```powershell
+./scripts/build.ps1
+./build/Shitie.Tests.exe
+# 在独立 Windows 桌面执行交互测试，先退出运行中的拾贴：
+./build/Shitie.Tests.exe --clipboard
+```
 
-欢迎提出问题、改进界面和贡献格式兼容测试，参见 [参与说明](CONTRIBUTING.md)。本项目使用 [MIT 许可证](LICENSE)。这是早期版本，第三方软件私有格式和不同显示缩放仍需要更多实测。
+WPF + C#，使用系统 .NET Framework 编译器，无外部 NuGet 包依赖。XAML、PNG和多尺寸ICO嵌入可执行文件。验证范围见 [检查记录](docs/validation.md)，发布步骤见 [维护者说明](docs/releasing.md)。
+
+欢迎帮助完善多屏与显示缩放、键盘/辅助功能、应用格式兼容和界面翻译。先看 [贡献指南](CONTRIBUTING.md)，问题请带复现步骤和脱敏截图。
+
+如果拾贴对你有帮助，欢迎点一个 Star，方便以后找到它。项目采用 [MIT 许可证](LICENSE)。
