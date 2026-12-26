@@ -11,6 +11,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Run gh auth login first.' }
 if ($account -ne ($Repository -split '/')[0]) { throw 'Authenticate as the repository owner before configuring.' }
 & $GhPath repo edit $Repository --description '拾贴 Shitie｜离线 Windows 剪贴板助手：分组标签、图片缩放、文件副本与持久历史。WPF，MIT 开源。' --homepage "https://github.com/$Repository/releases/latest" --default-branch main --enable-issues=true --enable-squash-merge=true --delete-branch-on-merge=true --add-topic clipboard --add-topic clipboard-manager --add-topic clipboard-history --add-topic windows --add-topic wpf --add-topic csharp --add-topic productivity --add-topic offline --add-topic local-first --add-topic desktop-app
 if ($LASTEXITCODE -ne 0) { throw 'Repository metadata update failed.' }
+& $GhPath api --method PUT "repos/$Repository/vulnerability-alerts"
+if ($LASTEXITCODE -ne 0) { throw 'Dependency vulnerability alerts update failed.' }
+& $GhPath api --method PUT "repos/$Repository/automated-security-fixes"
+if ($LASTEXITCODE -ne 0) { throw 'Automated dependency security fixes update failed.' }
 $privateReports = & $GhPath api "repos/$Repository/private-vulnerability-reporting" --jq .enabled
 if ($privateReports -ne 'true') {
     & $GhPath api --method PUT "repos/$Repository/private-vulnerability-reporting"
