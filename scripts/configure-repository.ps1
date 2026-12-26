@@ -1,0 +1,22 @@
+﻿param([string]$Repository = 'lidongsheng123456/shitie', [string]$GhPath = '')
+$ErrorActionPreference = 'Stop'
+if (-not $GhPath) {
+    $command = Get-Command gh -ErrorAction SilentlyContinue
+    if ($command) { $GhPath = $command.Source }
+    else { $GhPath = Join-Path $env:LOCALAPPDATA 'Programs\GitHubCLI-portable\bin\gh.exe' }
+}
+if (-not (Test-Path -LiteralPath $GhPath)) { throw 'GitHub CLI is required.' }
+$account = & $GhPath api user --jq .login
+if ($LASTEXITCODE -ne 0) { throw 'Run gh auth login first.' }
+if ($account -ne ($Repository -split '/')[0]) { throw 'Authenticate as the repository owner before configuring.' }
+& $GhPath repo edit $Repository --description '拾贴：Windows 本机剪贴板助手，支持分组、多标签、图片预览与持久保存。' --homepage "https://github.com/$Repository/releases/latest" --default-branch main --enable-issues=true --enable-squash-merge=true --delete-branch-on-merge=true --add-topic clipboard --add-topic clipboard-manager --add-topic windows --add-topic wpf --add-topic csharp --add-topic productivity --add-topic offline
+if ($LASTEXITCODE -ne 0) { throw 'Repository metadata update failed.' }
+& $GhPath api --method PUT "repos/$Repository/private-vulnerability-reporting"
+if ($LASTEXITCODE -ne 0) { throw 'Private vulnerability reporting was not enabled.' }
+& $GhPath repo edit $Repository --enable-secret-scanning=true
+if ($LASTEXITCODE -ne 0) { throw 'Secret scanning update failed.' }
+& $GhPath repo edit $Repository --enable-secret-scanning-push-protection=true
+if ($LASTEXITCODE -ne 0) { throw 'Secret scanning push protection update failed.' }
+& $GhPath api "repos/$Repository" --jq '{html_url,description,homepage,default_branch,has_issues,delete_branch_on_merge,topics,security_and_analysis}'
+& $GhPath api "repos/$Repository/private-vulnerability-reporting" --jq .enabled
+if ($LASTEXITCODE -ne 0) { throw 'Configuration verification failed.' }
