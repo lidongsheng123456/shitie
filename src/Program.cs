@@ -13,7 +13,7 @@ namespace Shitie
             bool created;
             using (Mutex mutex = new Mutex(true, "Local\\Shitie.ClipboardAssistant", out created))
             {
-                if (!created) { MessageBox.Show("拾贴已经运行，按 Ctrl+Shift+V 打开。", "拾贴"); return; }
+                if (!created) { IntPtr window=Native.FindWindow(IntPtr.Zero,"拾贴 · Clipboard Studio");if(window!=IntPtr.Zero)Native.PostMessage(window,0x8002,IntPtr.Zero,IntPtr.Zero);return; }
                 try
                 {
                     var application = new System.Windows.Application();

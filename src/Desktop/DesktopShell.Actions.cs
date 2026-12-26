@@ -16,6 +16,9 @@ namespace Shitie
     {
         private void WireActions()
         {
+            WireImageViewer();
+            Find<Button>("DeleteNo").Click+=delegate{Find<Border>("DeleteConfirm").Visibility=Visibility.Collapsed;Find<Grid>("PreviewActions").Visibility=Visibility.Visible;deleteTarget=null;Feedback("已取消删除",false);};
+            Find<Button>("DeleteYes").Click+=delegate{ConfirmDelete();};
             Find<Button>("Copy").Click += delegate { Copy(false, false); };
             Find<Button>("Plain").Click += delegate { Copy(true, false); };
             Find<Button>("Organize").Click += delegate { EditOrganization(); };
@@ -42,24 +45,29 @@ namespace Shitie
             };
             Find<Button>("More").Click += delegate
             {
-                ContextMenu menu = new ContextMenu();
-                MenuItem details = new MenuItem { Header = "保存详情" }; details.Click += delegate { if (Selected != null) MessageBox.Show(String.Join("\n", Selected.Entry.Notes.Concat(Selected.Entry.Formats.Select(f => f.Name)).ToArray()), "保存详情"); };
+                ContextMenu menu = StyledMenu();
+                MenuItem details = new MenuItem { Header = "保存详情" }; details.Click += delegate { ShowDetails(); };
                 MenuItem delete = new MenuItem { Header = "删除这条" }; delete.Click += delegate { Delete(); };
-                menu.Items.Add(details); menu.Items.Add(delete); menu.PlacementTarget = Find<Button>("More"); menu.IsOpen = true;
+                menu.Items.Add(details); menu.Items.Add(delete); menu.PlacementTarget = Find<Button>("More");Find<Button>("More").ContextMenu=menu; menu.IsOpen = true;
             };
             Find<Button>("Settings").Click += delegate { OpenSettings(); };
         }
         private void RenderSelection()
         {
-            int version = ++previewVersion; ClipCard card = Selected;
-            Find<Button>("Copy").IsEnabled = card != null; Find<Button>("More").IsEnabled = card != null; Find<Button>("Pin").IsEnabled = card != null;
+            ClipCard card=Selected;string id=card==null?null:card.Entry.Id;bool changed=renderedSelectionId!=id;
+            if(sidePageKind!=null&&sidePageKind!="organize"){if(!changed)return;CloseSidePage();}
+            renderedSelectionId=id;
+            if(changed){Find<Border>("DeleteConfirm").Visibility=Visibility.Collapsed;Find<Grid>("PreviewActions").Visibility=Visibility.Visible;deleteTarget=null;}
+            int version = ++previewVersion;
+            Find<Button>("Copy").IsEnabled = card != null&&!copying; Find<Button>("More").IsEnabled = card != null; Find<Button>("Pin").IsEnabled = card != null;
             Find<Button>("Organize").IsEnabled=card!=null; Find<WrapPanel>("PreviewTags").Children.Clear();
-            Find<Button>("Plain").IsEnabled = card != null && !String.IsNullOrEmpty(card.Entry.Text);
+            Find<Button>("Plain").IsEnabled = card != null && !copying && !String.IsNullOrEmpty(card.Entry.Text);
             Find<System.Windows.Controls.Image>("PreviewImage").Visibility = Visibility.Collapsed;
             Find<ScrollViewer>("TextScroll").Visibility = Visibility.Visible;
             Find<TextBlock>("Loading").Visibility = Visibility.Collapsed;
-            if (card == null) { Find<TextBlock>("PreviewText").Text = "选择左侧内容"; Find<TextBlock>("PreviewTitle").Text = "预览"; Find<TextBlock>("PreviewMeta").Text = ""; return; }
+            if (card == null) { CloseSidePage(); Find<TextBlock>("PreviewText").Text = "选择左侧内容"; Find<TextBlock>("PreviewTitle").Text = "预览"; Find<TextBlock>("PreviewMeta").Text = ""; return; }
             ClipEntry entry = card.Entry; Find<Button>("Pin").Content = entry.Pinned ? "★" : "☆";
+            if(sidePageKind=="organize"){RefreshOrganizationPage();return;}
             RenderTags(entry);
             Find<TextBlock>("PreviewTitle").Text = entry.Kind == "图片" ? "图片" : entry.Kind == "文件" ? "文件" : "内容预览";
             Find<TextBlock>("PreviewMeta").Text = entry.Created.ToString("MM-dd HH:mm") + (entry.Kind == "文本" ? "  ·  " + (entry.Text ?? "").Length + " 字" : "");
@@ -84,8 +92,8 @@ namespace Shitie
         }
         private void Copy(bool plain, bool hide)
         {
-            if (Selected == null || copying) return;
-            ClipEntry entry = Selected.Entry; copying = true; Feedback("正在复制…", false); Find<Button>("Copy").IsEnabled = false;
+            if (Selected == null) return;if(copying){Feedback("上一条正在复制，请稍后",false);return;}
+            ClipEntry entry = Selected.Entry; copying = true; Feedback("正在复制…", false); Find<Button>("Copy").IsEnabled = false;Find<Button>("Plain").IsEnabled=false;
             Thread worker = new Thread(delegate()
             {
                 Exception error = null; uint sequence = 0;
@@ -99,6 +107,7 @@ namespace Shitie
                 Dispatch(delegate
                 {
                     copying = false; ignoredSequence = sequence; Find<Button>("Copy").IsEnabled = Selected != null;
+                    Find<Button>("Plain").IsEnabled=Selected!=null&&!String.IsNullOrEmpty(Selected.Entry.Text);
                     Feedback(error == null ? "已复制 · Ctrl+V 粘贴" : error.Message, error != null);
                     if (hide && error == null)
                     {
@@ -111,23 +120,20 @@ namespace Shitie
         }
         private void Delete()
         {
-            if (Selected == null) return; ClipEntry entry = Selected.Entry;
-            if (MessageBox.Show("删除此记录及文件副本？", "删除", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
-            Feedback("正在删除…", false);
+            if(Selected==null)return;deleteTarget=Selected.Entry;Find<Grid>("PreviewActions").Visibility=Visibility.Collapsed;Find<Border>("DeleteConfirm").Visibility=Visibility.Visible;
+        }
+        private string renderedSelectionId;
+        private ClipEntry deleteTarget;
+        private void ConfirmDelete()
+        {
+            if(deleteTarget==null)return;ClipEntry entry=deleteTarget;deleteTarget=null;
+            Find<Border>("DeleteConfirm").Visibility=Visibility.Collapsed;Find<Grid>("PreviewActions").Visibility=Visibility.Visible;
+            ClipCard removed=cards.FirstOrDefault(c=>c.Entry.Id==entry.Id);if(removed!=null)cards.Remove(removed);UpdateCount();Feedback("正在删除…",false);
             Task.Run(delegate
             {
-                try { store.Delete(entry); Dispatch(delegate { ClipCard card = cards.FirstOrDefault(c => c.Entry.Id == entry.Id); if (card != null) cards.Remove(card); UpdateCount(); Feedback("已删除", false); }); }
-                catch (Exception ex) { Dispatch(delegate { Feedback(ex.Message, true); }); }
+                try { store.Delete(entry); Dispatch(delegate { RefreshGroups();Feedback("已删除", false); }); }
+                catch (Exception ex) { Dispatch(delegate { if(removed!=null&&!cards.Contains(removed))cards.Insert(0,removed);UpdateCount();Feedback(ex.Message, true); }); }
             });
-        }
-        private void OpenSettings()
-        {
-            ContextMenu menu = new ContextMenu(); MenuItem startup = new MenuItem { Header = "登录启动", IsCheckable = true };
-            using (RegistryKey key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) startup.IsChecked = key != null && key.GetValue("Shitie") != null;
-            startup.Click += delegate { try { using (RegistryKey key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) if (startup.IsChecked) key.SetValue("Shitie", "\"" + System.Windows.Forms.Application.ExecutablePath + "\" --background"); else key.DeleteValue("Shitie",false); Feedback("设置已保存",false); } catch (Exception ex) { Feedback(ex.Message,true); } };
-            MenuItem folder = new MenuItem { Header = "打开保存位置" }; folder.Click += delegate { Process.Start("explorer.exe",store.Root); };
-            MenuItem quit = new MenuItem { Header = "退出拾贴" }; quit.Click += delegate { Dispose(); };
-            menu.Items.Add(startup); menu.Items.Add(folder); menu.Items.Add(new Separator()); menu.Items.Add(quit); menu.PlacementTarget = Find<Button>("Settings"); menu.IsOpen = true;
         }
         private void BuildTray()
         {

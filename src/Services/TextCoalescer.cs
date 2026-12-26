@@ -14,7 +14,7 @@ namespace Shitie
         internal TextCoalescer(HistoryStore history)
         {
             store = history;
-            foreach (ClipEntry entry in history.Load().OrderBy(e => e.Created))
+            foreach (ClipEntry entry in history.Load().OrderBy(e => e.Pinned).ThenBy(e => e.Created))
                 if (entry.Kind == "文本") known[Key(entry)] = entry;
         }
         internal static string Key(ClipEntry entry)

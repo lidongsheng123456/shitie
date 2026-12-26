@@ -20,6 +20,7 @@ namespace Shitie
             ClipEntry originalEntry = null;
             try
             {
+                if(args.Contains("--render-demo")){RenderPromo();return 0;}
                 if(args.Contains("--clean-probes"))
                 {
                     HistoryStore actual=StorageLocation.Open();int removed=0;

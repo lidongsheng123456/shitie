@@ -8,6 +8,7 @@ namespace Shitie
         private IntPtr Hook(IntPtr hwnd, int message, IntPtr w, IntPtr l, ref bool handled)
         {
             if (message == 0x8001) { handled = true; Dispose(); }
+            else if(message==0x8002){Reveal();handled=true;}
             else if (message == 0x0312) { Reveal(); handled = true; }
             else if (message == 0x031d) ReadClipboard();
             return IntPtr.Zero;

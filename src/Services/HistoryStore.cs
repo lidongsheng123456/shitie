@@ -30,7 +30,7 @@ namespace Shitie
                 if (!File.Exists(metadata)) continue;
                 try
                 {
-                    using (FileStream stream = File.OpenRead(metadata))
+                    using (FileStream stream = new FileStream(metadata,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
                     {
                         ClipEntry entry = (ClipEntry)new DataContractJsonSerializer(typeof(ClipEntry)).ReadObject(stream);
                         if (entry.Tags == null) entry.Tags = new List<string>();

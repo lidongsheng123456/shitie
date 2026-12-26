@@ -6,6 +6,8 @@ namespace Shitie
 {
     internal static class Native
     {
+        [DllImport("user32.dll",EntryPoint="FindWindowW",CharSet=CharSet.Unicode)] internal static extern IntPtr FindWindow(IntPtr className,string title);
+        [DllImport("user32.dll")] internal static extern bool PostMessage(IntPtr window,uint message,IntPtr w,IntPtr l);
         internal static bool OpenWithRetry(IntPtr owner)
         {
             // 输入法、同步工具和其他剪贴板管理器可能短暂持有系统锁。

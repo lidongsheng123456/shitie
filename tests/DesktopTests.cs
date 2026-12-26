@@ -44,6 +44,7 @@ namespace Shitie
             ClipSnapshot demo = TextSnapshot("会议纪要与待办\n\n整理本周任务，确认设计稿，准备发布。"); store.Save(demo);
             // 构造旧版重复记录，验证界面升级不会继续显示两张相同卡片。
             ClipSnapshot duplicate = TextSnapshot(demo.Entry.Text); store.Save(duplicate);
+            AddInteractionImage(store);
             using (DesktopShell shell = new DesktopShell(store))
             {
                 Click(shell, "Pause"); shell.Window.Show(); Pump();
@@ -71,6 +72,7 @@ namespace Shitie
                 ClipEntry updated=store.Load().Single(e=>e.Id==selected.Id);
                 Assert(updated.Group=="工作"&&updated.Tags.Contains("待办"),"format upgrades preserve group and tags");
                 search.Text="会议纪要";Pump();
+                TestInteractionPages(shell,store);
                 Click(shell,"TogglePreview"); Assert(shell.Find<Border>("PreviewPane").Visibility == Visibility.Collapsed, "preview can collapse");
                 Click(shell,"TogglePreview");
                 search.Text = "no-match-" + Guid.NewGuid().ToString("N"); Pump();
@@ -86,9 +88,7 @@ namespace Shitie
                 }
                 shell.Window.Width=1060; shell.Window.Height=700; search.Text="会议纪要"; Pump();
                 shell.Window.UpdateLayout();
-                RenderTargetBitmap render = new RenderTargetBitmap((int)shell.Window.ActualWidth,(int)shell.Window.ActualHeight,96,96,PixelFormats.Pbgra32); render.Render(shell.Window);
-                PngBitmapEncoder encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(render));
-                using (FileStream output=File.Create(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"ui-wpf-preview.png"))) encoder.Save(output);
+                CaptureWindow(shell.Window,"ui-wpf-preview.png");
                 Click(shell,"Pause"); string marker="desktop-listener-"+Guid.NewGuid().ToString("N"); System.Windows.Forms.Clipboard.SetText(marker);
                 Assert(WaitDesktop(delegate { return store.Load().Any(e=>e.Text==marker); }), "WPF shell persists a real clipboard event");
                 using (ManualResetEvent locked = new ManualResetEvent(false))
