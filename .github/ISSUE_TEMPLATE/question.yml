@@ -1,0 +1,17 @@
+name: 使用帮助
+description: 反馈使用中遇到的疑问
+labels: [question]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: 拾贴版本和 Windows 版本
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: 你希望完成什么，以及卡在哪一步
+      description: 请勿填写密码、令牌或真实敏感剪贴板内容。
+    validations:
+      required: true
